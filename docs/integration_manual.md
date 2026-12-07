@@ -4,6 +4,25 @@
 
 Los hitos 1 a 3 requieren SystemVerilog, UVM 1.2 y Xcelium. Los fixtures son autocontenidos y no requieren un DUT. El hito 1 valida configuración, topología y conexiones. El hito 2 verifica la emisión sobre el pin. El hito 3 verifica la recepción con una fuente HDL independiente.
 
+## Compilar la biblioteca reorganizada
+
+Seleccionar SystemVerilog y UVM 1.2. Compilar `src/uart_if.sv` antes de `src/uart_pkg.sv`. En una compilación desde la raíz, añadir `+incdir+src`. `uart_pkg.sv` importa `uvm_pkg`, incluye las macros de UVM y resuelve sus headers por nombre dentro del package. Añadir los headers al directorio de inclusión y compilar solamente los puntos de entrada `.sv`.
+
+El orden de inclusiones internas es el siguiente. Los tests y ejemplos importan `uart_pkg::*`.
+
+1. `uart_types.svh`
+2. `uart_agent_cfg.svh`
+3. `uart_transaction.svh`
+4. `uart_tx_helpers.svh`
+5. `uart_sequencer.svh`
+6. `uart_sequences.svh`
+7. `uart_coverage.svh`
+8. `uart_monitor.svh`
+9. `uart_driver.svh`
+10. `uart_agent.svh`
+
+En EDA Playground, añadir los diez archivos `.svh` como pestañas de **Testbench** con esos nombres exactos y sin prefijo de carpeta. Añadir también `uart_if.sv`, `uart_pkg.sv` y las fuentes de la ejecución elegida. La pestaña principal incluye las fuentes `.sv` en el orden de cada sección. `uart_pkg.sv` incluye a su vez los headers. Dejar **Design** vacío. [Carga de archivos en EDA Playground](https://eda-playground.readthedocs.io/en/latest/settings.html#adding-files).
+
 ## Conexión en un entorno UVM
 
 1. Instanciar un `uart_if` por conexión requerida y enlazar su puerto `serial` con la línea HDL de cuatro estados. El montaje debe asignar un conductor físico por línea. Para un DUT con TX y RX, el PASSIVE observa TX y el ACTIVE queda conectado a RX.
@@ -32,7 +51,7 @@ La interface y sus *modports* están en `src/uart_if.sv`. El package `uart_pkg` 
 ## Ejecutar el hito 1 en EDA Playground
 
 1. Elegir **Verilog/SystemVerilog**, biblioteca **UVM 1.2** y simulador **Cadence Xcelium**. Registrar la versión mostrada. La selección de la biblioteca corresponde a EDA Playground. [Opciones de EDA Playground](https://eda-playground.readthedocs.io/en/latest/settings.html).
-2. Copiar estos cuatro archivos del repositorio en pestañas de **Testbench**, usando los nombres de archivo sin carpetas. Dejar **Design** vacío.
+2. Añadir los diez headers y estos cuatro archivos del repositorio en pestañas de **Testbench**, usando los nombres de archivo sin carpetas. Dejar **Design** vacío.
 
    | Archivo en el repositorio | Pestaña en EDA Playground |
    |---|---|
@@ -76,7 +95,7 @@ phase.drop_objection(this);
 
 ## Ejecutar el hito 2 y repetir el hito 1
 
-Usar **Verilog/SystemVerilog**, **UVM 1.2** y **Cadence Xcelium**. Dejar **Design** vacío. Para correr ambos hitos desde una configuración de EDA Playground, crear estas pestañas con los archivos indicados.
+Usar **Verilog/SystemVerilog**, **UVM 1.2** y **Cadence Xcelium**. Dejar **Design** vacío. Para correr ambos hitos desde una configuración de EDA Playground, añadir los diez headers y las pestañas de fuentes indicadas.
 
 | Orden | Archivo del repositorio |
 |---|---|
@@ -88,7 +107,7 @@ Usar **Verilog/SystemVerilog**, **UVM 1.2** y **Cadence Xcelium**. Dejar **Desig
 | 6 | `fixtures/uart_h1_top.sv` |
 | 7 | `fixtures/uart_h2_top.sv` |
 
-En la pestaña principal **Testbench**, incluir una vez cada archivo en el orden de la tabla, con su nombre sin carpeta. La otra opción es pegar en **Testbench** un archivo combinado con esas fuentes concatenadas en ese orden. Elegir un solo top por ejecución.
+En la pestaña principal **Testbench**, incluir una vez cada archivo en el orden de la tabla, con su nombre sin carpeta. Para validar la nueva estructura, conservar los headers en pestañas separadas. Elegir un solo top por ejecución.
 
 | Lote | Compile Options | Run Options | Resultado esperado |
 |---|---|---|---|
@@ -107,7 +126,7 @@ Para observar una línea conducida externamente, instanciar `uart_if` sobre el p
 
 ## Ejecutar el hito 3 en EDA Playground
 
-Elegir **Verilog/SystemVerilog**, **UVM 1.2** y **Cadence Xcelium**. Mantener **Design** vacío. Para el monitor únicamente, cargar estas fuentes en **Testbench**, mediante pestañas con `include` o como archivo combinado, en el orden indicado.
+Elegir **Verilog/SystemVerilog**, **UVM 1.2** y **Cadence Xcelium**. Mantener **Design** vacío. Para el monitor únicamente, cargar los diez headers y estas fuentes en **Testbench**, en el orden indicado.
 
 1. `src/uart_if.sv`
 2. `src/uart_pkg.sv`
@@ -139,7 +158,7 @@ El entorno de ejemplo usa la configuración, el sequencer, la sequence, las obse
 
 ## Ejecutar los hitos 1 a 4 en EDA Playground
 
-Seleccionar **Verilog/SystemVerilog**, **UVM 1.2** y **Cadence Xcelium**. Dejar **Design** vacío y usar un único top por lanzamiento. Si se usa un archivo combinado con todos los lotes, concatenar estas fuentes una sola vez y en el orden indicado.
+Seleccionar **Verilog/SystemVerilog**, **UVM 1.2** y **Cadence Xcelium**. Dejar **Design** vacío y usar un único top por lanzamiento. Para validar el refactoring con todos los lotes, añadir los diez headers y las fuentes siguientes como pestañas de **Testbench**. En la pestaña principal, incluir cada fuente por su nombre sin carpeta una sola vez y en el orden indicado.
 
 1. `src/uart_if.sv`, `src/uart_pkg.sv`.
 2. `fixtures/uart_h2_probe.sv`, `fixtures/uart_h3_source.sv`.
@@ -161,3 +180,5 @@ Seleccionar **Verilog/SystemVerilog**, **UVM 1.2** y **Cadence Xcelium**. Dejar 
 Cada lote debe mostrar su marcador y terminar con cero warnings sin capturar, cero errores y cero fatales. La validación independiente y el loopback son complementarios. Los resultados de la repetición de los 98 casos y de los 24 nuevos se registran en [hito_4_validation.md](hito_4_validation.md).
 
 Los ocho lanzamientos pasaron con la versión del hito 4 en EDA Playground con Xcelium 25.03-s001 y UVM CDNS-1.2.
+
+Conservar los mismos top, tests, opciones y marcadores al usar la versión reorganizada. Los mismos ocho lanzamientos pasaron con 122/122 casos tras separar los headers. Consultar [refactoring_validation.md](refactoring_validation.md).

@@ -49,7 +49,7 @@ El agent entrega el formato y los controles validados al monitor. El monitor rec
 
 Después de un START confirmado, solo admite el siguiente candidato desde el final nominal de la trama. Sigue los cambios de línea desde el último centro, de modo que puede aceptar el flanco justo al final de STOP y rearmarse desde un alto conocido tras un STOP inválido. Un START rechazado no genera observación. Las muestras indeterminadas de paridad o de datos producen paridad indeterminada si existe celda de paridad. Un STOP bajo, X o Z indica framing error.
 
-`uart_coverage` es un subscriber del puerto del monitor. Se construye bajo el monitor solo si `cfg.coverage` se habilita. Registra ancho, paridad, STOP, estado de paridad, resultado y extremos del dato válido por instancia. Incluye los crosses de formato y paridad con su estado y excluye combinaciones imposibles de paridad. La topología de alto nivel del agent conserva sus componentes ACTIVE y PASSIVE. Las clases siguen en `src/uart_pkg.sv`.
+`uart_coverage` es un subscriber del puerto del monitor. Se construye bajo el monitor solo si `cfg.coverage` se habilita. Registra ancho, paridad, STOP, estado de paridad, resultado y extremos del dato válido por instancia. Incluye los crosses de formato y paridad con su estado y excluye combinaciones imposibles de paridad. La topología de alto nivel del agent conserva sus componentes ACTIVE y PASSIVE.
 
 El fixture de hito 3 alimenta al monitor desde un generador HDL independiente. Compara los objetos recibidos y comprueba los avisos exactos y los bins ejercitados. Consultar el [registro del hito 3](hito_3_validation.md).
 
@@ -64,6 +64,12 @@ Un auditor de prueba usa un override de factory para observar los collectors sin
 El ejemplo usa dos líneas distintas. `ACTIVE → DUT.rx` transporta el estímulo y `DUT.tx → PASSIVE` transporta las respuestas. El DUT y los subscribers del ejemplo están en `examples/`. El DUT usa su propio reloj y reset, y las clases de verificación del ejemplo usan únicamente la API pública del VIP.
 
 Los fixtures independientes de los hitos 2 y 3 se conservan. Consulte el [registro del hito 4](hito_4_validation.md) para el estado de ejecución.
+
+## Organización de los fuentes
+
+`src/uart_pkg.sv` es el punto de compilación del único package público. Incluye los diez archivos `.svh` dentro del mismo scope de `uart_pkg`. Los tipos, la configuración, las transactions y los helpers se declaran antes de sus consumidores. El subscriber de coverage se declara antes del monitor. El agent queda al final y crea los componentes según el modo configurado. `src/uart_if.sv` se compila antes del package.
+
+La [matriz del refactoring](refactoring_validation.md) registra el orden exacto y la referencia de la V1 validada. Se mantiene la misma jerarquía UVM.
 
 ## Verificación de la estructura
 

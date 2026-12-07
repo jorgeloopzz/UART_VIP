@@ -6,6 +6,8 @@ Los hitos 1 y 2 están cerrados con 22 y 45 casos superados respectivamente en X
 
 ## Configurar una instancia
 
+Importar `uart_pkg::*`. La biblioteca ahora distribuye sus definiciones en archivos `.svh` que incluye `uart_pkg.sv`. Para integrar el VIP, compilar primero `uart_if.sv` y después `uart_pkg.sv`, con `src/` en la ruta de inclusión. El [Integration Manual](integration_manual.md) explica cómo cargar los archivos en EDA Playground.
+
 Crear un `uart_agent_cfg` por instancia y suministrarlo por la clave `cfg` a la ruta del agent. Elegir todos estos campos en ACTIVE y PASSIVE.
 
 | Campo | Valores |
