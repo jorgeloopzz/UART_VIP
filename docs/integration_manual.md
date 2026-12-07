@@ -125,3 +125,39 @@ Elegir **Verilog/SystemVerilog**, **UVM 1.2** y **Cadence Xcelium**. Mantener **
 Con la versión del hito 3 pasaron los dos lotes del monitor y los cuatro lanzamientos de regresión de los hitos 1 y 2. Xcelium 25.03-s001 registró 31 casos propios y 67 de regresión superados.
 
 Para repetir los hitos 1 y 2 desde un archivo combinado con los tres tops, conservar el orden relativo de las fuentes de cada hito y cargar `uart_if.sv` y `uart_pkg.sv` una sola vez. Cambiar al top y test de la tabla del hito 2 y ejecutar sus cuatro lanzamientos. Seleccionar un único top por lanzamiento.
+
+## Integrar un DUT UART TX/RX
+
+El ejemplo completo se encuentra en [uart_h4_dut_example.sv](../examples/uart_h4_dut_example.sv) y [uart_echo_dut.sv](../examples/uart_echo_dut.sv). El segundo archivo es RTL independiente. Para adaptar el montaje a otro DUT, sustituir su instancia y conservar el contrato de pines serie y las conexiones del entorno.
+
+1. Conectar una `uart_if` al pin RX del DUT y otra al pin TX. El ACTIVE conduce RX y el DUT conduce TX. La línea RX del ejemplo tiene un pull-up débil mediante `tri1`, para que el DUT vea idle alto antes de que el ACTIVE tome el pin.
+2. Desde el módulo top, pasar las interfaces virtuales al test con `uvm_config_db #(virtual uart_if)`. Crear un `uart_agent_cfg` diferente por extremo y asignar `mode`, `vif`, `data_bits`, `baud_rate`, `parity`, `stop_bits`, `sampling_strategy`, `checking` y `coverage`. Usar `UART_ACTIVE` en la conexión a RX y `UART_PASSIVE` en la conexión a TX.
+3. Configurar el reloj, reset y formato propios del DUT. El ejemplo usa 100 MHz y 16 ciclos por bit, con formato 8N1 y baud 6 250 000. Libera reset a 100 ns y empieza a enviar tras 200 ns de espera en `run_phase`. El echo es síncrono y admite una respuesta en vuelo. Su gap de 2 us deja tiempo para completar cada respuesta. Para otro DUT, adaptar el ritmo, el reset y las expectativas al hardware.
+4. Conectar cada `agent.analysis_port` a un subscriber en `connect_phase`. Tras reset, iniciar `uart_tx_sequence` con `to_dut.get_sequencer()`. En este ejemplo, `UART_LIST` envía `96`, `00`, `FF` y `58` hex. Comprobar el orden, la cantidad y los estados de ambos streams. La espera de 4 us tras la última entrada permite recibir el último eco y detectar observaciones adicionales.
+
+El entorno de ejemplo usa la configuración, el sequencer, la sequence, las observaciones y los analysis ports públicos. Lo que cambia al sustituir el DUT es el montaje y la lógica de verificación asociada al DUT.
+
+## Ejecutar los hitos 1 a 4 en EDA Playground
+
+Seleccionar **Verilog/SystemVerilog**, **UVM 1.2** y **Cadence Xcelium**. Dejar **Design** vacío y usar un único top por lanzamiento. Si se usa un archivo combinado con todos los lotes, concatenar estas fuentes una sola vez y en el orden indicado.
+
+1. `src/uart_if.sv`, `src/uart_pkg.sv`.
+2. `fixtures/uart_h2_probe.sv`, `fixtures/uart_h3_source.sv`.
+3. `tests/uart_h1_tests_pkg.sv`, `tests/uart_h2_tests_pkg.sv`, `tests/uart_h3_tests_pkg.sv`, `tests/uart_h4_tests_pkg.sv`.
+4. `fixtures/uart_h1_top.sv`, `fixtures/uart_h2_top.sv`, `fixtures/uart_h3_top.sv`, `fixtures/uart_h4_top.sv`.
+5. `examples/uart_echo_dut.sv`, `examples/uart_h4_dut_example.sv`.
+
+| Lote | Compile Options | Run Options | Marcador esperado |
+|---|---|---|---|
+| H1 topología | `-top uart_h1_top` | `+UVM_TESTNAME=uart_h1_test +UART_H1_CASE=valid` | `UART_H1_PASS`, 1 caso |
+| H1 rechazos | `-top uart_h1_top` | `+UVM_TESTNAME=uart_h1_test +UART_H1_CASE=negative` | `UART_H1_BATCH_PASS`, 21/21 |
+| H2 positivos | `-top uart_h2_top -svseed 12345` | `+UVM_TESTNAME=uart_h2_test +UART_H2_CASE=positive` | `UART_H2_BATCH_PASS`, 26/26 |
+| H2 negativos | `-top uart_h2_top -svseed 12345` | `+UVM_TESTNAME=uart_h2_test +UART_H2_CASE=negative` | `UART_H2_BATCH_PASS`, 19/19 |
+| H3 formatos | `-top uart_h3_top -coverage u` | `+UVM_TESTNAME=uart_h3_test +UART_H3_CASE=formats` | `UART_H3_BATCH_PASS`, 18/18 |
+| H3 casos límite | `-top uart_h3_top -coverage u` | `+UVM_TESTNAME=uart_h3_test +UART_H3_CASE=edges` | `UART_H3_BATCH_PASS`, 13/13 |
+| H4 loopback e independencia | `-top uart_h4_top -coverage u -svseed 12345` | `+UVM_TESTNAME=uart_h4_test` | `UART_H4_BATCH_PASS`, 23/23 |
+| H4 ejemplo TX/RX | `-top uart_h4_dut_top -coverage u` | `+UVM_TESTNAME=uart_example_test` | `UART_H4_DUT_PASS`, 4 entradas y 4 ecos |
+
+Cada lote debe mostrar su marcador y terminar con cero warnings sin capturar, cero errores y cero fatales. La validación independiente y el loopback son complementarios. Los resultados de la repetición de los 98 casos y de los 24 nuevos se registran en [hito_4_validation.md](hito_4_validation.md).
+
+Los ocho lanzamientos pasaron con la versión del hito 4 en EDA Playground con Xcelium 25.03-s001 y UVM CDNS-1.2.

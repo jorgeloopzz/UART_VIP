@@ -53,6 +53,18 @@ Después de un START confirmado, solo admite el siguiente candidato desde el fin
 
 El fixture de hito 3 alimenta al monitor desde un generador HDL independiente. Compara los objetos recibidos y comprueba los avisos exactos y los bins ejercitados. Consultar el [registro del hito 3](hito_3_validation.md).
 
+## Hito 4
+
+**IMPLEMENTED · VALIDATED**. El loopback, el ejemplo de eco y los 98 casos de regresión pasaron en Xcelium 25.03-s001.
+
+El loopback conecta un ACTIVE y un PASSIVE a la misma línea mediante interfaces separadas. Sus puertos de análisis alimentan dos subscribers de prueba. Cada monitor reconstruye sus propias observaciones. El test compara ambos streams y verifica la identidad separada de los objetos. Para LIST y FIXED también compara cada elemento contra el plan original. El lote monta varios enlaces a la vez con configuraciones distintas y exige tráfico realmente solapado.
+
+Un auditor de prueba usa un override de factory para observar los collectors sin modificar la biblioteca. Comprueba el formato de cada collector, el vínculo uno a uno entre sus muestras y el puerto público correspondiente, y la ausencia de hits en el enlace silencioso. El override pertenece únicamente al lote de loopback.
+
+El ejemplo usa dos líneas distintas. `ACTIVE → DUT.rx` transporta el estímulo y `DUT.tx → PASSIVE` transporta las respuestas. El DUT y los subscribers del ejemplo están en `examples/`. El DUT usa su propio reloj y reset, y las clases de verificación del ejemplo usan únicamente la API pública del VIP.
+
+Los fixtures independientes de los hitos 2 y 3 se conservan. Consulte el [registro del hito 4](hito_4_validation.md) para el estado de ejecución.
+
 ## Verificación de la estructura
 
 El fixture proporciona dos líneas distinguibles. El test comprueba las jerarquías ACTIVE y PASSIVE, las conexiones HDL y TLM, y el efecto de modificar el objeto de configuración original tras el build. Una observación artificial prueba el reenvío del analysis port. El modo agrupado instancia un entorno por escenario con su propia ruta de configuración y captura únicamente la primera coincidencia exacta de emisor, severidad, ID y mensaje. Los rechazos de configuración comprueban cero hijos y el caso de acceso al sequencer verifica la topología PASSIVE antes de hacer la llamada. El [registro de validación del hito 1](hito_1_validation.md) contiene el detalle y el estado de cada caso.

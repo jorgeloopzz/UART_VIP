@@ -1,7 +1,7 @@
 # UART VIP — Especificación V1
 
 **Fecha:** 06/12/2026  
-**Estado:** alcance y contrato técnico V1 aprobados. Hitos 1 a 3 cerrados. Hito 4 autorizado.
+**Estado:** contrato V1 aprobado y validado funcionalmente. Hitos 1 a 4 cerrados. Refactoring de fuentes autorizado como fase independiente.
 
 **Tecnología:** SystemVerilog, UVM 1.2. Validación de referencia con Xcelium en EDA Playground.
 
@@ -144,7 +144,7 @@ Los tests deben disponer de una estrategia de terminación/timeout y contabiliza
 | 1 | Interface, tipos, validación de configuración, topología y conexiones HDL/TLM. Rechazo de estrategia omitida o no soportada. | **IMPLEMENTED · VALIDATED**. 22 de 22 casos superados en Xcelium 25.03-s001. |
 | 2 | Driver, sequences, timing del estímulo, error injection y fixture independiente del driver. | **IMPLEMENTED · VALIDATED**. 45 de 45 casos superados. La regresión del hito 1 pasó con 22 de 22 casos en Xcelium 25.03-s001. |
 | 3 | Monitor y método interno de muestreo, checking, coverage y fixture independiente del monitor. | **IMPLEMENTED · VALIDATED**. 31 de 31 casos propios y 67 de 67 casos de regresión superados en Xcelium 25.03-s001. |
-| 4 | Regresión de formatos, loopback, aislamiento, ejemplo TX/RX y documentación de integración completa. | **PLANNED**. |
+| 4 | Regresión de formatos, loopback, aislamiento, ejemplo TX/RX y documentación de integración completa. | **CERRADO · IMPLEMENTED · VALIDATED**. 24 de 24 casos propios y 98 de 98 casos de regresión superados en Xcelium 25.03-s001. |
 
 El hito 2 implementa la validación del dato original, los planes de estímulo y la emisión serie. El hito 3 implementa la recepción y los controles operativos de checking y coverage.
 
@@ -155,3 +155,5 @@ El [registro de validación del hito 1](hito_1_validation.md) recoge los casos, 
 El [registro de validación del hito 2](hito_2_validation.md) recoge los lotes de driver y los estados de ejecución.
 
 El [registro de validación del hito 3](hito_3_validation.md) recoge los lotes de monitor, los diagnósticos esperados y los estados de ejecución.
+
+El [registro del hito 4](hito_4_validation.md) reúne los casos de integración y el estado de cada lote de regresión.

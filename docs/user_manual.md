@@ -60,3 +60,9 @@ Seleccionar `injection` como `UART_LEGAL`, `UART_PARITY_ERROR` o `UART_FRAMING_E
 Una sequence propia puede enviar `uart_tx_item` con `data` e `injection` explícitos. El driver valida estos items y la sequence propia controla el gap. Consultar el [registro de validación del hito 2](hito_2_validation.md) para los escenarios.
 
 El [Integration Manual](integration_manual.md) contiene el ejemplo completo y las instrucciones de ejecución individual y en lote. Los resultados por caso están en el [registro de validación del hito 1](hito_1_validation.md).
+
+## Loopback e integración con un DUT
+
+Para comprobar un enlace sin DUT, conectar el ACTIVE y el PASSIVE a una misma línea y configurar el mismo formato en ambos. Para un DUT con puertos RX y TX, conectar el ACTIVE a RX y el PASSIVE a TX, cada uno con su propia interface y configuración. Ajustar el formato de cada dirección al DUT. Usar los puertos de análisis para comparar entradas y respuestas.
+
+`examples/` contiene un DUT 8N1 de eco y su test autocontenido. Usa cuatro bytes conocidos y comprueba que cada eco sale después de su trama de entrada. El ejemplo y los 23 casos de loopback pasaron en Xcelium 25.03-s001, junto con los 98 casos de regresión. Consultar [hito_4_validation.md](hito_4_validation.md).
