@@ -7,6 +7,7 @@ package uart_h1_tests_pkg;
   `include "uvm_macros.svh"
 
   class uart_h1_expected_fatal extends uvm_report_catcher;
+    uvm_report_object expected_reporter;
     string expected_id;
     string expected_message;
     int unsigned matched_count;
@@ -16,7 +17,8 @@ package uart_h1_tests_pkg;
     endfunction
 
     virtual function action_e catch();
-      if (get_severity() == UVM_FATAL && get_id() == expected_id &&
+      if (get_client() == expected_reporter &&
+          get_severity() == UVM_FATAL && get_id() == expected_id &&
           get_message() == expected_message && matched_count == 0) begin
         matched_count++;
         return CAUGHT;
@@ -39,9 +41,7 @@ package uart_h1_tests_pkg;
     endfunction
   endclass
 
-  class uart_h1_test extends uvm_test;
-    `uvm_component_utils(uart_h1_test)
-
+  class uart_h1_case extends uvm_env;
     string scenario;
     virtual uart_if line_a;
     virtual uart_if line_b;
@@ -76,11 +76,7 @@ package uart_h1_tests_pkg;
       uart_agent_cfg cfg_b;
 
       super.build_phase(phase);
-      if (!$value$plusargs("UART_H1_CASE=%s", scenario))
-        `uvm_fatal("UART_H1_SETUP", "Specify +UART_H1_CASE=<scenario>")
-
-      if (!uvm_config_db #(virtual uart_if)::get(this, "", "line_a", line_a) ||
-          !uvm_config_db #(virtual uart_if)::get(this, "", "line_b", line_b))
+      if (line_a == null || line_b == null)
         `uvm_fatal("UART_H1_SETUP", "Both fixture bindings are required")
 
       agent_a = uart_agent::type_id::create("agent_a", this);
@@ -100,6 +96,7 @@ package uart_h1_tests_pkg;
         subscriber = new("subscriber", this);
         if (scenario == "passive_sequencer") begin
           expected = new();
+          expected.expected_reporter = agent_b;
           expected.expected_id = "UART_SEQUENCER_UNAVAILABLE";
           expected.expected_message = "A sequencer is available after a successful ACTIVE build";
           uvm_report_cb::add(agent_b, expected);
@@ -114,6 +111,7 @@ package uart_h1_tests_pkg;
 
     local function void configure_rejection();
       expected = new();
+      expected.expected_reporter = agent_a;
       expected.expected_id = "UART_CFG_REQUIRED";
 
       case (scenario)
@@ -128,7 +126,9 @@ package uart_h1_tests_pkg;
           uvm_config_int::set(this, "agent_a", "is_active", UVM_ACTIVE);
         end
         "invalid_mode": begin
-          source_a.mode = uart_mode_e'('x);
+          source_a.mode = uart_mode_e'(99);
+          if (int'(source_a.mode) !== 32'd99)
+            `uvm_fatal("UART_H1_SETUP", "invalid_mode must supply the enum code 99")
           expected.expected_id = "UART_CFG_UNSUPPORTED";
           expected.expected_message = "cfg.mode";
         end
@@ -287,7 +287,81 @@ package uart_h1_tests_pkg;
           server.get_severity_count(UVM_FATAL) != 0)
         `uvm_fatal("UART_H1_FAIL", "Missing checks or unexpected UVM errors")
 
-      `uvm_info("UART_H1_PASS", {"scenario=", scenario}, UVM_NONE)
+      if (expected == null) begin
+        `uvm_info("UART_H1_PASS", {"scenario=", scenario}, UVM_NONE)
+      end else begin
+        `uvm_info("UART_H1_PASS",
+                  $sformatf("scenario=%s reporter=%s expected_fatal=%s message=%s matches=%0d",
+                            scenario, expected.expected_reporter.get_full_name(), expected.expected_id,
+                            expected.expected_message, expected.matched_count), UVM_NONE)
+      end
+    endfunction
+  endclass
+
+  class uart_h1_test extends uvm_test;
+    `uvm_component_utils(uart_h1_test)
+
+    local string selection;
+    local virtual uart_if line_a;
+    local virtual uart_if line_b;
+    local uart_h1_case scenarios[$];
+    local string negative_cases[21] = '{
+      "passive_sequencer", "missing_cfg", "null_cfg", "missing_mode", "invalid_mode",
+      "missing_vif", "missing_data_bits", "invalid_data_bits", "missing_baud",
+      "invalid_baud", "unsupported_baud", "missing_parity", "unsupported_parity",
+      "missing_stop_bits", "invalid_stop_bits", "missing_sampling", "unsupported_sampling",
+      "missing_sampling_passive", "unsupported_sampling_passive",
+      "missing_checking", "missing_coverage"
+    };
+
+    function new(string name, uvm_component parent);
+      super.new(name, parent);
+    endfunction
+
+    virtual function void build_phase(uvm_phase phase);
+      super.build_phase(phase);
+      if (!$value$plusargs("UART_H1_CASE=%s", selection))
+        `uvm_fatal("UART_H1_SETUP", "Specify +UART_H1_CASE=<scenario|negative>")
+
+      if (!uvm_config_db #(virtual uart_if)::get(this, "", "line_a", line_a) ||
+          !uvm_config_db #(virtual uart_if)::get(this, "", "line_b", line_b))
+        `uvm_fatal("UART_H1_SETUP", "Both fixture bindings are required")
+
+      if (selection == "negative") begin
+        foreach (negative_cases[index])
+          add_scenario(negative_cases[index]);
+      end else begin
+        add_scenario(selection);
+      end
+    endfunction
+
+    local function void add_scenario(string case_name);
+      uart_h1_case instance;
+      instance = new({"case_", case_name}, this);
+      instance.scenario = case_name;
+      instance.line_a = line_a;
+      instance.line_b = line_b;
+      scenarios.push_back(instance);
+    endfunction
+
+    virtual function void report_phase(uvm_phase phase);
+      uvm_report_server server;
+
+      super.report_phase(phase);
+      if (selection != "negative")
+        return;
+
+      server = uvm_report_server::get_server();
+      if (scenarios.size() != $size(negative_cases) ||
+          server.get_id_count("UART_H1_PASS") != $size(negative_cases) ||
+          server.get_severity_count(UVM_ERROR) != 0 ||
+          server.get_severity_count(UVM_FATAL) != 0)
+        `uvm_fatal("UART_H1_FAIL", "The negative regression did not pass every scenario")
+
+      `uvm_info("UART_H1_BATCH_PASS",
+                $sformatf("passed=%0d expected=%0d",
+                          server.get_id_count("UART_H1_PASS"), $size(negative_cases)),
+                UVM_NONE)
     endfunction
   endclass
 endpackage

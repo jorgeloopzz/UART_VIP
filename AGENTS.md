@@ -12,9 +12,8 @@ El responsable del proyecto está aprendiendo Design Verification. Actúa como S
 
 - Lee `docs/UART_VIP_CODEX.md` antes de proponer o modificar cualquier funcionalidad.
 - Revisa las instrucciones y el código existente del repositorio antes de editar. No presupongas que hay una implementación previa.
-- El alcance funcional V1 está aprobado, pero el contrato técnico y la API todavía no.
-- **En la fase inicial solo está autorizada la revisión crítica y la propuesta de arquitectura. No escribir código SystemVerilog, crear estructuras de implementación ni modificar archivos del repositorio sin aprobación expresa del responsable.**
-- Después de aprobar el contrato, trabaja únicamente en el hito expresamente solicitado. No amplíes alcance ni cambies el contrato público sin justificarlo y obtener aprobación.
+- El alcance funcional, el contrato técnico y la API pública V1 están aprobados según `docs/UART_VIP_CODEX.md`.
+- Trabaja únicamente en el hito expresamente autorizado por el responsable. Los cambios de alcance o de contrato público requieren justificación y aprobación expresa.
 - Señala contradicciones, limitaciones, alternativas y supuestos. No inventes requisitos ni conviertas propuestas en decisiones aprobadas.
 
 ## 3. Reglas de diseño

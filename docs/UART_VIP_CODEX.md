@@ -1,7 +1,8 @@
 # UART VIP — Especificación V1
 
 **Fecha:** 06/12/2026  
-**Estado:** alcance y contrato técnico V1 aprobados. Solo el hito 1 está autorizado para implementación.  
+**Estado:** alcance y contrato técnico V1 aprobados. Hitos 1 a 3 cerrados. Hito 4 autorizado.
+
 **Tecnología:** SystemVerilog, UVM 1.2. Validación de referencia con Xcelium en EDA Playground.
 
 ## 1. Objetivo y límites
@@ -140,11 +141,17 @@ Los tests deben disponer de una estrategia de terminación/timeout y contabiliza
 
 | Hito | Alcance | Estado |
 |---|---|---|
-| 1 | Interface, tipos, validación de configuración, topología y conexiones HDL/TLM. Rechazo de estrategia omitida o no soportada. | **IMPLEMENTED**. Caso `valid` PASS en Xcelium 25.03-s001. Los otros 21 escenarios están **NOT RUN**. |
-| 2 | Driver, sequences, timing del estímulo, error injection y fixture independiente del driver. | **PLANNED**. |
-| 3 | Monitor y método interno de muestreo, checking, coverage y fixture independiente del monitor. | **PLANNED**. |
+| 1 | Interface, tipos, validación de configuración, topología y conexiones HDL/TLM. Rechazo de estrategia omitida o no soportada. | **IMPLEMENTED · VALIDATED**. 22 de 22 casos superados en Xcelium 25.03-s001. |
+| 2 | Driver, sequences, timing del estímulo, error injection y fixture independiente del driver. | **IMPLEMENTED · VALIDATED**. 45 de 45 casos superados. La regresión del hito 1 pasó con 22 de 22 casos en Xcelium 25.03-s001. |
+| 3 | Monitor y método interno de muestreo, checking, coverage y fixture independiente del monitor. | **IMPLEMENTED · VALIDATED**. 31 de 31 casos propios y 67 de 67 casos de regresión superados en Xcelium 25.03-s001. |
 | 4 | Regresión de formatos, loopback, aislamiento, ejemplo TX/RX y documentación de integración completa. | **PLANNED**. |
 
-El hito 1 entrega la estructura de driver y monitor. La comprobación de rangos del dato original y la señal serie corresponden a los hitos funcionales. Los controles de checking y coverage se validan como configuración obligatoria en el hito 1. Su efecto operativo corresponde al hito 3.
+El hito 2 implementa la validación del dato original, los planes de estímulo y la emisión serie. El hito 3 implementa la recepción y los controles operativos de checking y coverage.
 
 Consultar el [Architecture Manual](architecture_manual.md) para jerarquía, flujos y decisiones internas, el [User Manual](user_manual.md) para uso y limitaciones, y el [Integration Manual](integration_manual.md) para la ejecución reproducible. El inicio de cada hito posterior requiere autorización expresa.
+
+El [registro de validación del hito 1](hito_1_validation.md) recoge los casos, los diagnósticos esperados y el estado de cada caso.
+
+El [registro de validación del hito 2](hito_2_validation.md) recoge los lotes de driver y los estados de ejecución.
+
+El [registro de validación del hito 3](hito_3_validation.md) recoge los lotes de monitor, los diagnósticos esperados y los estados de ejecución.
