@@ -1,3 +1,12 @@
+// ===================================================================================
+// Project:     UART Verification IP (VIP)
+// Owner:       Jorge López Viera
+// Created:     7 December 2026 (V1 completion)
+// AI model:    OpenAI GPT-6 (Codex-assisted development)
+// Purpose:     Public SystemVerilog/UVM package that includes the UART VIP
+//              component headers in dependency order.
+// ===================================================================================
+
 package uart_pkg;
   timeunit 1ps;
   timeprecision 1ps;
