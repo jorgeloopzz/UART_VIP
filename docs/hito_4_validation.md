@@ -1,53 +1,53 @@
-# Hito 4 — Integración y regresión del UART VIP
+# Milestone 4 — UART VIP Integration and Regression
 
-## Estado
+## Status
 
-**24 de 24 casos propios y 98 de 98 casos de regresión superados.** El 7 de diciembre de 2026 se ejecutaron los ocho lotes con las fuentes del hito 4 en EDA Playground con Xcelium 25.03-s001 y UVM CDNS-1.2. El commit `225ddad` conserva la referencia previa de los hitos 1–3.
+**24 of 24 milestone cases and 98 of 98 regression cases passed.** All eight batches ran on December 7, 2026 with the milestone 4 sources in EDA Playground using Xcelium 25.03-s001 and UVM CDNS-1.2. Commit `225ddad` preserves the previous milestone 1–3 baseline.
 
-El loopback registró 23 resultados individuales, `UART_H4_BATCH_PASS` y los nueve avisos esperados. El ejemplo registró `UART_H4_DUT_PASS` tras comprobar las cuatro entradas y los cuatro ecos. Los seis lotes de regresión registraron los 98 resultados esperados. Todos los lanzamientos terminaron con cero warnings, cero errores y cero fatales sin capturar. Los lanzamientos con coverage generaron sus archivos de cobertura.
+The loopback run reported 23 individual case results, `UART_H4_BATCH_PASS` and nine expected warnings. The example reported `UART_H4_DUT_PASS` after checking all four inputs and four echoes. The six regression batches reported all 98 expected results. All runs ended with zero warnings, errors and uncaught fatals. Runs with coverage enabled generated coverage files.
 
-El responsable aprobó y cerró formalmente el hito 4 y confirmó la validación funcional de la V1 con 122/122 casos superados.
+The project owner formally approved and closed milestone 4, confirming V1 functional validation with 122/122 cases passing.
 
-## Criterios
+## Criteria
 
-El lote `uart_h4_test` monta 23 enlaces independientes en paralelo. Cada enlace tiene un agent ACTIVE y otro PASSIVE sobre la misma línea, con dos handles de interface explícitos. Las configuraciones coinciden dentro de cada enlace y varían entre enlaces. Se comprueba el solapamiento real del tráfico entre `format_7N1` y `format_9E2`. Los LIST usan cero, máximo del ancho y un tercer dato distinto por enlace. El test compara las observaciones contra el plan y contra el monitor local. Para RANDOM se compara la secuencia observada en ambos extremos y se exige variedad, rango, cantidad y estados correctos. La validación independiente de la forma de onda y de la decodificación se conserva en los hitos 2 y 3.
+The `uart_h4_test` batch runs 23 independent links in parallel. Each link has an ACTIVE agent and a PASSIVE agent sharing a line through two explicit interface handles. The configurations match within a link and vary across links. The test verifies that traffic overlaps between `format_7N1` and `format_9E2`. Each LIST sends zero, the maximum value for its width and a third value unique to the link. The test compares observations with the stimulus plan and the local monitor. For RANDOM, the observed sequences must agree at both ends, with varied values, valid ranges, the expected count and correct statuses. Milestones 2 and 3 retain independent waveform and decoding checks.
 
-Cada enlace verifica el número exacto de observaciones, el orden temporal, que los objetos sean distintos y la ausencia de eventos adicionales durante una ventana posterior. El auditor de coverage del test comprueba 45 collectors habilitados, sus formatos, la correspondencia por handle entre muestras y observaciones de cada puerto y la ausencia de hits en el enlace silencioso. El caso de framing comprueba por separado la supresión de diagnósticos y coverage en el PASSIVE. Los avisos esperados del lote son seis de paridad y tres de STOP, sin warnings, errores o fatales sin capturar.
+Each link checks the exact observation count, time order, distinct observation objects and absence of additional events within a trailing window. The test's coverage auditor checks the 45 enabled collectors, their formats, the handle correspondence between samples and observations for each port, and the absence of hits on the idle link. The framing case separately checks that diagnostics and coverage are suppressed on the PASSIVE agent. The batch expects six parity warnings and three STOP warnings, with zero uncaught warnings, errors and fatals.
 
-El ejemplo `uart_example_test` verifica el DUT desde sus dos pines, mediante configuración, sequence, sequencer y analysis ports públicos. Los tests de integración son autocontenidos y usan un watchdog. La aceptación del hito exige 24 casos propios y 98 casos de regresión superados.
+The `uart_example_test` example verifies both DUT pins using the public configuration, sequence, sequencer and analysis ports. The integration tests are self-contained and use a watchdog. Milestone acceptance requires all 24 milestone cases and 98 regression cases to pass.
 
-## Casos del hito
+## Milestone cases
 
-| ID | Escenario | Configuración | Objetivo y comportamiento esperado | Resultado | Estado |
+| ID | Scenario | Configuration | Objective and expected behavior | Result | Status |
 |---|---|---|---|---|---|
-| H4-01 | `format_7N1` | 7N1 a 115 200 baud. LIST legal, tres datos. Gap 0 ps. | Comparar cantidad, orden, datos y estados en ACTIVE y PASSIVE. Verificar el ownership de ambas instancias de coverage. | Lote loopback confirmado | **PASS** |
-| H4-02 | `format_7N2` | 7N2 a 115 200 baud. LIST legal, tres datos. Gap 17 ps. | Comparar cantidad, orden, datos y estados en ACTIVE y PASSIVE. Verificar el ownership de ambas instancias de coverage. | Lote loopback confirmado | **PASS** |
-| H4-03 | `format_7E1` | 7E1 a 9 600 baud. LIST legal, tres datos. Gap 0 ps. | Comparar cantidad, orden, datos y estados en ACTIVE y PASSIVE. Verificar el ownership de ambas instancias de coverage. | Lote loopback confirmado | **PASS** |
-| H4-04 | `format_7E2` | 7E2 a 9 600 baud. LIST legal, tres datos. Gap 17 ps. | Comparar cantidad, orden, datos y estados en ACTIVE y PASSIVE. Verificar el ownership de ambas instancias de coverage. | Lote loopback confirmado | **PASS** |
-| H4-05 | `format_7O1` | 7O1 a 500 000 000 000 baud. LIST legal, tres datos. Gap 0 ps. | Comparar cantidad, orden, datos y estados en ACTIVE y PASSIVE. Verificar el ownership de ambas instancias de coverage. | Lote loopback confirmado | **PASS** |
-| H4-06 | `format_7O2` | 7O2 a 500 000 000 000 baud. LIST legal, tres datos. Gap 17 ps. | Comparar cantidad, orden, datos y estados en ACTIVE y PASSIVE. Verificar el ownership de ambas instancias de coverage. | Lote loopback confirmado | **PASS** |
-| H4-07 | `format_8N1` | 8N1 a 115 200 baud. LIST legal, tres datos. Gap 0 ps. | Comparar cantidad, orden, datos y estados en ACTIVE y PASSIVE. Verificar el ownership de ambas instancias de coverage. | Lote loopback confirmado | **PASS** |
-| H4-08 | `format_8N2` | 8N2 a 115 200 baud. LIST legal, tres datos. Gap 17 ps. | Comparar cantidad, orden, datos y estados en ACTIVE y PASSIVE. Verificar el ownership de ambas instancias de coverage. | Lote loopback confirmado | **PASS** |
-| H4-09 | `format_8E1` | 8E1 a 9 600 baud. LIST legal, tres datos. Gap 0 ps. | Comparar cantidad, orden, datos y estados en ACTIVE y PASSIVE. Verificar el ownership de ambas instancias de coverage. | Lote loopback confirmado | **PASS** |
-| H4-10 | `format_8E2` | 8E2 a 9 600 baud. LIST legal, tres datos. Gap 17 ps. | Comparar cantidad, orden, datos y estados en ACTIVE y PASSIVE. Verificar el ownership de ambas instancias de coverage. | Lote loopback confirmado | **PASS** |
-| H4-11 | `format_8O1` | 8O1 a 500 000 000 000 baud. LIST legal, tres datos. Gap 0 ps. | Comparar cantidad, orden, datos y estados en ACTIVE y PASSIVE. Verificar el ownership de ambas instancias de coverage. | Lote loopback confirmado | **PASS** |
-| H4-12 | `format_8O2` | 8O2 a 500 000 000 000 baud. LIST legal, tres datos. Gap 17 ps. | Comparar cantidad, orden, datos y estados en ACTIVE y PASSIVE. Verificar el ownership de ambas instancias de coverage. | Lote loopback confirmado | **PASS** |
-| H4-13 | `format_9N1` | 9N1 a 115 200 baud. LIST legal, tres datos. Gap 0 ps. | Comparar cantidad, orden, datos y estados en ACTIVE y PASSIVE. Verificar el ownership de ambas instancias de coverage. | Lote loopback confirmado | **PASS** |
-| H4-14 | `format_9N2` | 9N2 a 115 200 baud. LIST legal, tres datos. Gap 17 ps. | Comparar cantidad, orden, datos y estados en ACTIVE y PASSIVE. Verificar el ownership de ambas instancias de coverage. | Lote loopback confirmado | **PASS** |
-| H4-15 | `format_9E1` | 9E1 a 9 600 baud. LIST legal, tres datos. Gap 0 ps. | Comparar cantidad, orden, datos y estados en ACTIVE y PASSIVE. Verificar el ownership de ambas instancias de coverage. | Lote loopback confirmado | **PASS** |
-| H4-16 | `format_9E2` | 9E2 a 9 600 baud. LIST legal, tres datos. Gap 17 ps. | Comparar cantidad, orden, datos y estados en ACTIVE y PASSIVE. Verificar el ownership de ambas instancias de coverage. | Lote loopback confirmado | **PASS** |
-| H4-17 | `format_9O1` | 9O1 a 500 000 000 000 baud. LIST legal, tres datos. Gap 0 ps. | Comparar cantidad, orden, datos y estados en ACTIVE y PASSIVE. Verificar el ownership de ambas instancias de coverage. | Lote loopback confirmado | **PASS** |
-| H4-18 | `format_9O2` | 9O2 a 500 000 000 000 baud. LIST legal, tres datos. Gap 17 ps. | Comparar cantidad, orden, datos y estados en ACTIVE y PASSIVE. Verificar el ownership de ambas instancias de coverage. | Lote loopback confirmado | **PASS** |
-| H4-19 | `fixed` | 8N1 a 115 200 baud. FIXED legal con `0x58` y cantidad 3. | Recibir tres valores iguales en orden, sin repeticiones adicionales. | Lote loopback confirmado | **PASS** |
-| H4-20 | `random` | 9N2 a 115 200 baud. RANDOM legal, cantidad 8, `-svseed 12345`. | Comprobar ocho datos válidos y variados. Igualdad en orden entre ambos monitores de la misma línea. | Lote loopback confirmado | **PASS** |
-| H4-21 | `parity_error` | 7E1 a 9 600 baud. LIST de tres datos con `UART_PARITY_ERROR`. Checking y coverage habilitados en ambos extremos. | Conservar payload y orden. Marcar tres errores de paridad y capturar tres avisos exactos por extremo. | Lote loopback confirmado | **PASS** |
-| H4-22 | `framing_error` | 9O2 a 115 200 baud. LIST de tres datos con `UART_FRAMING_ERROR`. Checking y coverage deshabilitados en PASSIVE. | Marcar framing en ambos extremos y recuperar la siguiente trama. Capturar tres avisos solo en ACTIVE. Confirmar ausencia de collector en PASSIVE. | Lote loopback confirmado | **PASS** |
-| H4-23 | `idle_isolation` | 7N1 a 9 600 baud. Link sin estímulo, checking y coverage habilitados. | Cero observaciones y cero coverage en ambos extremos mientras los demás enlaces transmiten. | Lote loopback confirmado | **PASS** |
-| H4-24 | `external_echo` | DUT de ejemplo independiente, 8N1 a 6 250 000 baud, reloj de 100 MHz y LIST `96`, `00`, `FF`, `58` hex. | Comparar cuatro observaciones hacia RX y cuatro ecos desde TX con la lista original. El eco debe comenzar tras la muestra de STOP de su trama de entrada. | Cuatro entradas y cuatro ecos confirmados | **PASS** |
+| H4-01 | `format_7N1` | 7N1 at 115,200 baud. Legal three-value LIST. Gap 0 ps. | Compare count, order, data and status on ACTIVE and PASSIVE. Verify ownership of both coverage instances. | Loopback batch confirmed | **PASS** |
+| H4-02 | `format_7N2` | 7N2 at 115,200 baud. Legal three-value LIST. Gap 17 ps. | Compare count, order, data and status on ACTIVE and PASSIVE. Verify ownership of both coverage instances. | Loopback batch confirmed | **PASS** |
+| H4-03 | `format_7E1` | 7E1 at 9,600 baud. Legal three-value LIST. Gap 0 ps. | Compare count, order, data and status on ACTIVE and PASSIVE. Verify ownership of both coverage instances. | Loopback batch confirmed | **PASS** |
+| H4-04 | `format_7E2` | 7E2 at 9,600 baud. Legal three-value LIST. Gap 17 ps. | Compare count, order, data and status on ACTIVE and PASSIVE. Verify ownership of both coverage instances. | Loopback batch confirmed | **PASS** |
+| H4-05 | `format_7O1` | 7O1 at 500,000,000,000 baud. Legal three-value LIST. Gap 0 ps. | Compare count, order, data and status on ACTIVE and PASSIVE. Verify ownership of both coverage instances. | Loopback batch confirmed | **PASS** |
+| H4-06 | `format_7O2` | 7O2 at 500,000,000,000 baud. Legal three-value LIST. Gap 17 ps. | Compare count, order, data and status on ACTIVE and PASSIVE. Verify ownership of both coverage instances. | Loopback batch confirmed | **PASS** |
+| H4-07 | `format_8N1` | 8N1 at 115,200 baud. Legal three-value LIST. Gap 0 ps. | Compare count, order, data and status on ACTIVE and PASSIVE. Verify ownership of both coverage instances. | Loopback batch confirmed | **PASS** |
+| H4-08 | `format_8N2` | 8N2 at 115,200 baud. Legal three-value LIST. Gap 17 ps. | Compare count, order, data and status on ACTIVE and PASSIVE. Verify ownership of both coverage instances. | Loopback batch confirmed | **PASS** |
+| H4-09 | `format_8E1` | 8E1 at 9,600 baud. Legal three-value LIST. Gap 0 ps. | Compare count, order, data and status on ACTIVE and PASSIVE. Verify ownership of both coverage instances. | Loopback batch confirmed | **PASS** |
+| H4-10 | `format_8E2` | 8E2 at 9,600 baud. Legal three-value LIST. Gap 17 ps. | Compare count, order, data and status on ACTIVE and PASSIVE. Verify ownership of both coverage instances. | Loopback batch confirmed | **PASS** |
+| H4-11 | `format_8O1` | 8O1 at 500,000,000,000 baud. Legal three-value LIST. Gap 0 ps. | Compare count, order, data and status on ACTIVE and PASSIVE. Verify ownership of both coverage instances. | Loopback batch confirmed | **PASS** |
+| H4-12 | `format_8O2` | 8O2 at 500,000,000,000 baud. Legal three-value LIST. Gap 17 ps. | Compare count, order, data and status on ACTIVE and PASSIVE. Verify ownership of both coverage instances. | Loopback batch confirmed | **PASS** |
+| H4-13 | `format_9N1` | 9N1 at 115,200 baud. Legal three-value LIST. Gap 0 ps. | Compare count, order, data and status on ACTIVE and PASSIVE. Verify ownership of both coverage instances. | Loopback batch confirmed | **PASS** |
+| H4-14 | `format_9N2` | 9N2 at 115,200 baud. Legal three-value LIST. Gap 17 ps. | Compare count, order, data and status on ACTIVE and PASSIVE. Verify ownership of both coverage instances. | Loopback batch confirmed | **PASS** |
+| H4-15 | `format_9E1` | 9E1 at 9,600 baud. Legal three-value LIST. Gap 0 ps. | Compare count, order, data and status on ACTIVE and PASSIVE. Verify ownership of both coverage instances. | Loopback batch confirmed | **PASS** |
+| H4-16 | `format_9E2` | 9E2 at 9,600 baud. Legal three-value LIST. Gap 17 ps. | Compare count, order, data and status on ACTIVE and PASSIVE. Verify ownership of both coverage instances. | Loopback batch confirmed | **PASS** |
+| H4-17 | `format_9O1` | 9O1 at 500,000,000,000 baud. Legal three-value LIST. Gap 0 ps. | Compare count, order, data and status on ACTIVE and PASSIVE. Verify ownership of both coverage instances. | Loopback batch confirmed | **PASS** |
+| H4-18 | `format_9O2` | 9O2 at 500,000,000,000 baud. Legal three-value LIST. Gap 17 ps. | Compare count, order, data and status on ACTIVE and PASSIVE. Verify ownership of both coverage instances. | Loopback batch confirmed | **PASS** |
+| H4-19 | `fixed` | 8N1 at 115,200 baud. Legal FIXED with `0x58` and count 3. | Receive three identical values in order with no extra observations. | Loopback batch confirmed | **PASS** |
+| H4-20 | `random` | 9N2 at 115,200 baud. Legal RANDOM, count 8, `-svseed 12345`. | Check for eight valid, varied values. Both monitors on the line must see the same values in the same order. | Loopback batch confirmed | **PASS** |
+| H4-21 | `parity_error` | 7E1 at 9,600 baud. Three-value LIST with `UART_PARITY_ERROR`. Checking and coverage enabled at both ends. | Preserve payload and order. Flag three parity errors and catch exactly three matching warnings at each end. | Loopback batch confirmed | **PASS** |
+| H4-22 | `framing_error` | 9O2 at 115,200 baud. Three-value LIST with `UART_FRAMING_ERROR`. Checking and coverage disabled on PASSIVE. | Flag framing errors at both ends and recover for the next frame. Catch three warnings from ACTIVE only. Verify that PASSIVE has no coverage collector. | Loopback batch confirmed | **PASS** |
+| H4-23 | `idle_isolation` | 7N1 at 9,600 baud. No stimulus on this link, with checking and coverage enabled. | Expect zero observations and coverage hits at both ends while the other links transmit. | Loopback batch confirmed | **PASS** |
+| H4-24 | `external_echo` | Independent example DUT, 8N1 at 6,250,000 baud, 100 MHz clock and LIST of hex values `96`, `00`, `FF`, `58`. | Compare four observations on the RX input and four echoes on the TX output with the original list. Each echo must start after the STOP sample of its input frame. | Four inputs and four echoes confirmed | **PASS** |
 
-## Regresión de referencia
+## Baseline regression
 
-| Lote | Casos esperados en la versión del hito 4 | Estado |
+| Batch | Expected cases with milestone 4 sources | Status |
 |---|---:|---|
 | H1 `valid` | 1 | **PASS** |
 | H1 `negative` | 21 | **PASS** |
@@ -56,4 +56,4 @@ El ejemplo `uart_example_test` verifica el DUT desde sus dos pines, mediante con
 | H3 `formats` | 18 | **PASS** |
 | H3 `edges` | 13 | **PASS** |
 
-El orden de compilación, las opciones de Xcelium y los marcadores de aceptación están en el [Integration Manual](integration_manual.md). Registrar solo resultados observados.
+See the [Integration Manual](integration_manual.md) for compile order, Xcelium options and acceptance markers. Record only observed results.

@@ -1,159 +1,159 @@
-# UART VIP — Especificación V1
+# UART VIP — V1 Specification
 
-**Fecha:** 06/12/2026  
-**Estado:** contrato V1 aprobado y validado funcionalmente. Hitos 1 a 4 cerrados. Refactoring de fuentes autorizado como fase independiente.
+**Date:** 6 December 2026
+**Status:** The V1 contract is approved and functionally validated. Milestones 1–4 are closed. The source refactoring was authorized as a separate phase.
 
-**Tecnología:** SystemVerilog, UVM 1.2. Validación de referencia con Xcelium en EDA Playground.
+**Technology:** SystemVerilog and UVM 1.2. Reference validation uses Xcelium on EDA Playground.
 
-## 1. Objetivo y límites
+## 1. Objective and limits
 
-Construir una biblioteca de verificación UART capaz de generar y observar tráfico sobre una línea serie, sin depender de un DUT concreto. Reutilizar el mismo código en distintos testbenches y en varias instancias simultáneas con configuraciones independientes.
+Build a UART verification library that can generate and observe serial traffic independently of a specific DUT. Reuse the same code across testbenches and concurrent instances with independent configurations.
 
-No se está construyendo un transmisor/receptor RTL ni un testbench específico como producto principal. El DUT y su adaptación particular podrán utilizarse en ejemplos de integración; el predictor y scoreboard funcional de ese DUT quedan fuera del núcleo genérico.
+The main deliverable is the VIP library. Integration examples may include a DUT and its adapter. DUT-specific predictors and functional scoreboards remain outside the generic core.
 
-El proyecto parte de un nuevo diseño conceptual; no se atribuyen a la V1 resultados de implementaciones anteriores.
+V1 starts from a new conceptual design. Its validation results apply to the V1 implementation.
 
-## 2. Alcance V1 aprobado
+## 2. Approved V1 scope
 
-La tabla define el alcance completo. El estado de la implementación autorizada se indica en el apartado 8.
+The table defines the full scope. Section 8 records implementation status.
 
-| ID | Requisito |
+| ID | Requirement |
 |---|---|
-| A01 | Una única clase UART agent seleccionable como ACTIVE o PASSIVE desde V1. |
-| A02 | Monitor en ambos modos; driver y sequencer únicamente en ACTIVE. Sequences reutilizables para generar tráfico. |
-| A03 | Múltiples instancias independientes, cada una con su configuración y conexión HDL; sin dependencia del DUT. |
-| C01 | Selección explícita de todos los parámetros aplicables del VIP y del estímulo, sin valores operativos por defecto. |
-| C02 | Validación de configuración ausente, inválida, contradictoria o no soportada. |
-| C03 | Validación de datos antes de asignaciones/conversiones que puedan truncarlos. |
-| P01 | Número de data bits configurable mediante `cfg.data_bits`. Admite 7, 8 y 9 bits. |
-| P02 | Baud rate configurable, con precisión temporal y límites documentados. |
-| P03 | Paridad NONE, EVEN y ODD. |
-| P04 | Stop bits: 1 y 2. |
-| P05 | Selección explícita de `cfg.sampling_strategy`. V1 soporta `CENTER_SAMPLE`, con una lectura en el centro de cada celda. |
-| S01 | Datos fijos, listas de datos y datos aleatorios; estímulos acordes con el ancho configurado. |
-| S02 | Número de transactions configurable. |
-| S03 | Inter-frame delay configurable. |
-| S04 | Error injection básico, con selección explícita de escenario legal o error soportado. |
-| V01 | Protocol checking básico para los formatos soportados. |
-| V02 | Functional coverage básica del protocolo. |
-| V03 | Validación independiente del driver y monitor, además de integración ACTIVE/PASSIVE. |
-| V04 | Tests orientados a escenarios, configurables y ejecutables en EDA Playground con UVM 1.2. |
-| D01 | Architecture Manual, User Manual e Integration Manual actualizados durante el desarrollo. |
-| D02 | Integration Manual autocontenido, apto para otra persona o IA que desconozca el código y el DUT original. |
+| A01 | A single UART agent class selectable as ACTIVE or PASSIVE in V1. |
+| A02 | A monitor in both modes and a driver and sequencer in ACTIVE only. Reusable sequences generate traffic. |
+| A03 | Multiple DUT-independent instances, each with its own configuration and HDL connection. |
+| C01 | Explicit selection of every applicable VIP and stimulus parameter, without operating defaults. |
+| C02 | Validation of missing, invalid, conflicting, or unsupported configuration. |
+| C03 | Data validation before potentially truncating assignments or conversions. |
+| P01 | Configurable data width through `cfg.data_bits`. Supports 7, 8, and 9 bits. |
+| P02 | Configurable baud rate with documented timing precision and limits. |
+| P03 | NONE, EVEN, and ODD parity. |
+| P04 | One or two stop bits. |
+| P05 | Explicit `cfg.sampling_strategy`. V1 supports `CENTER_SAMPLE`, with one sample at the center of each cell. |
+| S01 | Fixed, list-based, and random data within the configured width. |
+| S02 | Configurable transaction count. |
+| S03 | Configurable inter-frame delay. |
+| S04 | Basic error injection with explicit selection of legal stimulus or a supported error. |
+| V01 | Basic protocol checking for supported formats. |
+| V02 | Basic functional coverage of the protocol. |
+| V03 | Independent driver and monitor validation as well as ACTIVE/PASSIVE integration. |
+| V04 | Configurable, scenario-driven tests executable on EDA Playground with UVM 1.2. |
+| D01 | Architecture, User, and Integration manuals updated during development. |
+| D02 | A self-contained Integration Manual usable by a person or AI unfamiliar with the code and original DUT. |
 
-V1 usa idle alto, START bajo durante una celda, datos LSB first y STOP alto. Quedan fuera de V1 salvo nueva aprobación las distribuciones ponderadas avanzadas, oversampling, majority voting, jitter o desviaciones temporales intencionadas, break, flow control, MARK/SPACE, 1,5 STOP, polaridad invertida y MSB first.
+V1 uses idle high, one low START cell, LSB-first data, and high STOP. Advanced weighted distributions, oversampling, majority voting, deliberate jitter or timing deviations, break, flow control, MARK/SPACE, 1.5 stop bits, inverted polarity, and MSB-first operation require separate approval.
 
-## 3. Arquitectura conceptual
+## 3. Conceptual architecture
 
 ```text
-Biblioteca UART VIP
-├── Package / tipos públicos
-├── Interface HDL
+UART VIP library
+├── Package / public types
+├── HDL interface
 ├── Configuration Object
 ├── Transaction(s)
-├── Sequences reutilizables
+├── Reusable sequences
 ├── UART Agent
-│   ├── Monitor              (ACTIVE y PASSIVE)
-│   ├── Driver               (solo ACTIVE)
-│   └── Sequencer            (solo ACTIVE)
-├── Protocol checking básico
-└── Functional coverage básica
+│   ├── Monitor              (ACTIVE and PASSIVE)
+│   ├── Driver               (ACTIVE only)
+│   └── Sequencer            (ACTIVE only)
+├── Basic protocol checking
+└── Basic functional coverage
 ```
 
-El diseño completo prevé que el driver genere señales UART a partir de items y que el monitor reconstruya transactions de la línea HDL de forma independiente. El monitor publica observaciones mediante el analysis port del agent. El monitor clasifica el estado de la trama. Los controles de diagnósticos y coverage son independientes y el subscriber de coverage consume las observaciones cuando se habilita.
+The driver generates UART signals from items. The monitor independently reconstructs transactions from the HDL line, classifies each frame, and publishes observations through the agent's analysis port. Diagnostic and coverage controls are independent. The coverage subscriber consumes observations when enabled.
 
-Ejemplo de uso con un DUT TX/RX:
+Example with a TX/RX DUT
 
 ```text
 Sequence → agent ACTIVE / driver → DUT.rx
-                    └ monitor observa la línea RX
+                    └ monitor observes the RX line
 
 DUT.tx → agent PASSIVE / monitor → consumers (TLM)
 ```
 
-Una sola instancia trabaja inicialmente sobre una línea serie; un DUT TX/RX puede utilizar dos instancias. La configuración de un agent no afecta accidentalmente a otra. Una configuración de protocolo no modifica el RTL del DUT.
+Each instance serves one serial line. A TX/RX DUT can use two independently configured instances. Protocol configuration applies to the VIP and leaves DUT RTL untouched.
 
-## 4. Configuración de usuario
+## 4. User configuration
 
-Separar conceptualmente:
+Protocol and agent settings are distinct from stimulus settings.
 
-| Protocolo / agent | Estímulo aplicable al modo activo |
+| Protocol / agent | Stimulus applicable in active mode |
 |---|---|
-| Modo ACTIVE/PASSIVE, número de data bits, baud rate, parity, stop bits y estrategia de sampling | Modo de datos FIXED/LIST/RANDOM (nombres ilustrativos), valor o lista cuando corresponda, número de tramas, separación entre tramas, opciones de error injection. |
+| ACTIVE/PASSIVE mode, data width, baud rate, parity, stop bits, and sampling strategy | FIXED/LIST/RANDOM data mode (illustrative names), value or list when applicable, frame count, inter-frame gap, and error injection options. |
 
-Cada agent requiere modo, virtual interface, formato, baud, estrategia de muestreo y elecciones separadas de checking y coverage. Todos los campos aplicables son explícitos. `UNSET` identifica una estrategia omitida y su uso se rechaza. Los valores no soportados también se rechazan durante `build_phase`, antes de crear hijos.
+Each agent requires a mode, virtual interface, format, baud rate, sampling strategy, and separate checking and coverage selections. Set every applicable field explicitly. `UNSET` marks an omitted strategy. The agent rejects unset or unsupported strategies during `build_phase` before creating children.
 
-La API recibe el dato original en un integral de 64 bits, sin signo y de cuatro estados. Debe rechazar X/Z y valores fuera de rango antes de reducir el dato. Por ejemplo, 0x196 se rechaza para 8 bits y se acepta para 9 bits. El límite de la garantía es la entrada pública de 64 bits.
+The API receives the original data as a 64-bit unsigned four-state integral value. It rejects X/Z and out-of-range values before narrowing the data. For example, 0x196 is rejected for 8 bits and accepted for 9 bits. This guarantee starts at the public 64-bit input.
 
-## 5. Organización y responsabilidades
+## 5. Organization and responsibilities
 
-- `src/`: código del producto; no depender de fixtures, tests ni DUTs particulares.
-- `fixtures/`: generadores de referencia, checkers y montajes reutilizables.
-- `tests/`: tests SystemVerilog/UVM por escenarios; fijan configuración, estímulos/expectativas y criterios de aceptación. No crear un archivo por cada valor de datos.
-- `examples/`: integración de la biblioteca con ejemplos de DUT transmisor y receptor compatibles; pueden desarrollarse tras validar el núcleo.
-- `docs/`: esta especificación y los tres manuales.
+- `src/` contains production code independent of fixtures, tests, and individual DUTs.
+- `fixtures/` contains reusable reference generators, checkers, and testbench setups.
+- `tests/` contains SystemVerilog/UVM scenarios defining configuration, stimulus, expectations, and acceptance criteria. Use configurable scenarios across data values.
+- `examples/` shows integration with compatible transmitter and receiver DUTs. Examples can follow core validation.
+- `docs/` contains this specification and the three manuals.
 
-Fixtures conceptuales:
+Conceptual fixtures
 
-1. Monitor: generador de referencia HDL → VIP PASSIVE → checker de transactions.
-2. Driver: sequence → VIP ACTIVE → checker independiente de la señal HDL. Su monitor existe, pero no es la referencia de corrección.
-3. Integración: VIP ACTIVE → línea serie → VIP PASSIVE → scoreboard. Comprobar compatibilidad y coordinación de instancias.
+1. Monitor — HDL reference generator → PASSIVE VIP → transaction checker.
+2. Driver — sequence → ACTIVE VIP → independent HDL signal checker. The checker provides the correctness reference.
+3. Integration — ACTIVE VIP → serial line → PASSIVE VIP → scoreboard. Verify compatibility and coordination between instances.
 
-El test elige, por ejemplo, 8N1, 115200 baud y una lista de tramas. La sequence/SV de referencia genera los estímulos según el montaje. El fixture no debe fijar el dato o cantidad de tramas. La referencia de verificación no debe reutilizar las rutinas de serialización/deserialización bajo prueba de forma que comparta sus errores.
+The test selects a format, baud rate, and frame list, for example 8N1 at 115200 baud. The sequence or SystemVerilog reference generates stimulus for the setup. The test supplies data and frame count to the fixture. The reference uses an independent implementation of serialization and deserialization to avoid shared errors.
 
-## 6. Criterios de aceptación V1 (propuesta de pruebas a concretar)
+## 6. V1 acceptance criteria (proposed test outline)
 
-La aceptación requiere revisión del código y evidencia reproducible para los requisitos aprobados. Los siguientes escenarios son mínimos propuestos, no resultados:
+Acceptance requires code review and reproducible evidence for the approved requirements. The table lists proposed minimum scenarios and expected evidence.
 
-| Escenario | Evidencia esperada |
+| Scenario | Expected evidence |
 |---|---|
-| Driver independiente, dato 0x58, 8N1 | Bits, orden, idle/START/STOP y temporización de la señal conformes al contrato. |
-| Monitor independiente, trama conocida 0x58 u 0x96, 8N1 | Ítem observado correcto sin información del estímulo original. |
-| Ancho distinto (ej. 9N1, 0x196) | No se pierde el bit superior; test del driver y del monitor por separado. |
-| Paridad NONE/EVEN/ODD y STOP 1/2 | Casos válidos y de error según formato; combinaciones admitidas verificadas. |
-| Distintos baud rates | Temporización y decodificación correctas respecto de una referencia independiente. |
-| FIXED, LIST y RANDOM | Valores y cantidad conformes a la configuración; reproducibilidad del random. |
-| Tramas consecutivas y con separación adicional | Sin pérdida, duplicados ni reordenamientos; duración e intervalos correctos. |
-| Configuración omitida/inválida | Diagnóstico explícito, sin fallback silencioso y antes de generar tráfico. |
-| Datos fuera de rango | Rechazo antes de truncamiento, incluso al superar el máximo de almacenamiento de la representación interna dentro del dominio de entrada documentado. |
-| Error injection básico | El checker independiente confirma el error físico solicitado y la observación informa su estado según contrato. |
-| START falso y STOP incorrecto | Tratamiento explícito según contrato, sin publicar falsamente una trama válida. |
-| Instancias independientes | Dos líneas con configuraciones diferentes simultáneamente y sin interferencia; topología activa/pasiva correcta. |
-| Loopback ACTIVE/PASSIVE | Dato, número y estado de tramas acordes con expectativas. |
-| Control negativo del checker/scoreboard | Una discrepancia o trama faltante se detecta; no se acepta un PASS vacío. |
-| Functional coverage básica | Métricas definidas y recogidas para escenarios de protocolo; no equivale por sí sola a validación. |
-| Integración documentada | Ejemplo reproducible usando únicamente código público y manuales; valorar prueba de integración a ciegas. |
+| Independent driver, 0x58, 8N1 | Bits, order, idle/START/STOP, and timing match the contract. |
+| Independent monitor, known 0x58 or 0x96 frame, 8N1 | Correct observed item without access to the original stimulus. |
+| Different width, for example 9N1 with 0x196 | The top bit is preserved. Test the driver and monitor separately. |
+| NONE/EVEN/ODD parity and one or two STOP bits | Valid and erroneous frames exercise all supported combinations. |
+| Different baud rates | Timing and decoding match an independent reference. |
+| FIXED, LIST, and RANDOM | Values and count match the configuration. Random generation is reproducible. |
+| Consecutive frames and frames with added gaps | Correct duration and spacing, with no loss, duplication, or reordering. |
+| Missing or invalid configuration | Explicit diagnostic before traffic, with no silent fallback. |
+| Out-of-range data | Rejection before truncation, including values larger than the internal representation but within the documented input domain. |
+| Basic error injection | The independent checker confirms the requested line error. The observation records its status as specified. |
+| False START and incorrect STOP | Explicit handling according to the contract, with no false valid-frame publication. |
+| Independent instances | Simultaneous lines with different configurations operate without interference and with the correct ACTIVE/PASSIVE topology. |
+| ACTIVE/PASSIVE loopback | Frame data, count, and status match expectations. |
+| Negative control for the checker or scoreboard | Detect a mismatch or missing frame and reject an empty pass. |
+| Basic functional coverage | Define and collect protocol metrics. Functional validation also requires test results. |
+| Documented integration | Reproducible example using the public code and manuals. Consider a blind integration test. |
 
-Los tests deben disponer de una estrategia de terminación/timeout y contabilizar transacciones esperadas y observadas. Las pruebas negativas deben distinguir errores esperados de fallos inesperados. Registrar nombre del test, configuración, semilla si procede, recuentos, resultado y evidencia. Si no se ejecuta una prueba, marcar NOT RUN.
+Tests must terminate or time out and count expected and observed transactions. Negative tests must distinguish expected diagnostics from unexpected failures. Record the test name, configuration, seed if applicable, counts, result, and evidence. Mark unexecuted tests NOT RUN.
 
-## 7. Contrato técnico aprobado
+## 7. Approved technical contract
 
-- **Formato y tipos.** Los 18 formatos son el producto de 7/8/9 bits, NONE/EVEN/ODD y 1/2 STOP. Las clases tienen tipos comunes y ancho efectivo elegido en runtime. Estímulo y observación usan transactions distintas. La observación preserva X/Z en los bits muestreados, rellena con cero los que queden por encima del ancho UART e informa los estados de protocolo de forma independiente.
-- **Configuración y API.** Cada agent recibe un objeto tipado por ruta de instancia y valida una copia durante `build_phase`. La conexión HDL conserva su identidad. La configuración de protocolo y del agent permanece fija durante la ejecución. El consumidor usa el analysis port del agent y obtiene el sequencer mediante acceso tipado en ACTIVE. La interface da al monitor una vista de solo lectura y el montaje HDL asigna un conductor físico por línea.
-- **Timing.** Baud entero positivo. La base temporal adoptada es 1 ps y los instantes se calculan respecto al origen de la trama. El redondeo es al tick más próximo, con empate hacia el instante posterior. La configuración se rechaza si los bordes y centros necesarios no son representables. El monitor comprueba el centro de cada STOP y el checker independiente del driver comprueba la duración completa de la celda.
-- **Muestreo.** `CENTER_SAMPLE` se selecciona explícitamente mediante `cfg.sampling_strategy`. `UNSET` solo indica ausencia. Un método interno del monitor encapsula la obtención de la muestra por celda. Para START, primero se detecta el flanco de bajada desde un alto conocido y se confirma a medio bit. El primer dato se lee a 1,5 bits. Un START falso se descarta. Tras un STOP inválido, el monitor espera un alto conocido y un nuevo flanco de bajada.
-- **Estímulo.** FIXED y RANDOM requieren `num_transactions` positivo. LIST requiere una lista no vacía, usa su longitud y tiene `num_transactions` como campo no aplicable. La lista se valida antes de emitir. Una sola sequence emite por línea. Con dos o más tramas se elige el gap en ticks, incluido cero, desde el fin de emisión anterior hasta el nuevo START. El test o el simulador gestiona y registra la semilla.
-- **Errores.** Se elige LEGAL, PARITY_ERROR o FRAMING_ERROR. Una solicitud de PARITY_ERROR con NONE es inválida. FRAMING_ERROR fuerza a bajo el último STOP, precedido de un STOP alto si el formato tiene dos, y añade un bit alto de recuperación antes del gap. El bit de recuperación es parte de ese escenario del VIP. La emisión legal permite gap cero.
-- **Límites de observación.** El driver inicia con un bit de idle alto. El test sincroniza el arranque y el reset del DUT. La clasificación refleja las muestras de línea. Si una emisión incompleta produce muestras indistinguibles de una trama válida, la intención del transmisor queda fuera de lo observable. Los tests detectan observaciones faltantes mediante recuentos y timeout.
-- **Checking y coverage.** La observación conserva su estado aunque se deshabilite la emisión de diagnósticos. El checking cubre START rechazado, paridad, STOP y X/Z en los centros. El coverage inicial recoge formato, resultado y extremos del dato válido, con crosses del formato y de la paridad con su estado.
+- **Format and types.** The 18 formats combine 7/8/9 bits, NONE/EVEN/ODD parity, and one or two STOP bits. The classes share common types with an effective width chosen at runtime. Stimulus and observation use separate transactions. Observations preserve X/Z in sampled bits, zero-fill bits above the UART width, and report protocol states independently.
+- **Configuration and API.** Each agent receives a typed object at its instance path and validates a copy during `build_phase`. The HDL binding keeps its identity. Protocol and agent configuration are fixed during execution. Consumers use the agent analysis port and typed sequencer access in ACTIVE mode. The monitor has a read-only interface view, and the HDL setup assigns a single driver per line.
+- **Timing.** Baud rate is a positive integer. The time base is 1 ps and instants are relative to the frame origin. Round to the nearest tick, with ties rounded toward the later instant. Reject configurations whose required edges and centers cannot be represented. The monitor checks each STOP center. The independent driver checker checks the full cell duration.
+- **Sampling.** Select `CENTER_SAMPLE` explicitly through `cfg.sampling_strategy`. `UNSET` indicates omission. An internal monitor method takes each cell sample. Detect START on a falling edge from a known high and confirm it at half a bit. Read the first data bit at 1.5 bits. Discard false START candidates. After an invalid STOP, wait for a known high and a new falling edge.
+- **Stimulus.** FIXED and RANDOM require a positive `num_transactions`. LIST requires a nonempty list and derives the count from its length. `num_transactions` is inapplicable to LIST. Validate the entire list before transmission. Only one sequence drives a line at a time. For two or more frames, specify the gap in ticks, including zero, between the end of one transmission and the next START. The test or simulator manages and records the seed.
+- **Errors.** Select LEGAL, PARITY_ERROR, or FRAMING_ERROR. PARITY_ERROR requires EVEN or ODD. FRAMING_ERROR forces the final STOP low, retains the first high STOP when there are two, and adds a high recovery bit before the gap. The recovery bit belongs to that injection scenario. Legal transmission permits a zero gap.
+- **Observation limits.** The driver starts with one high idle bit. The test coordinates startup and DUT reset. Classification reflects the line samples. An incomplete transmission with samples identical to a valid frame cannot reveal transmitter intent. Tests detect missing observations using counts and timeouts.
+- **Checking and coverage.** Observations preserve their status with diagnostics disabled. Checking covers rejected START, parity, STOP, and X/Z at sample centers. Initial coverage captures format, outcome, and valid data extremes, including crosses for the format and for parity configuration and status.
 
-## 8. Hitos y estado
+## 8. Milestones and status
 
-| Hito | Alcance | Estado |
+| Milestone | Scope | Status |
 |---|---|---|
-| 1 | Interface, tipos, validación de configuración, topología y conexiones HDL/TLM. Rechazo de estrategia omitida o no soportada. | **IMPLEMENTED · VALIDATED**. 22 de 22 casos superados en Xcelium 25.03-s001. |
-| 2 | Driver, sequences, timing del estímulo, error injection y fixture independiente del driver. | **IMPLEMENTED · VALIDATED**. 45 de 45 casos superados. La regresión del hito 1 pasó con 22 de 22 casos en Xcelium 25.03-s001. |
-| 3 | Monitor y método interno de muestreo, checking, coverage y fixture independiente del monitor. | **IMPLEMENTED · VALIDATED**. 31 de 31 casos propios y 67 de 67 casos de regresión superados en Xcelium 25.03-s001. |
-| 4 | Regresión de formatos, loopback, aislamiento, ejemplo TX/RX y documentación de integración completa. | **CERRADO · IMPLEMENTED · VALIDATED**. 24 de 24 casos propios y 98 de 98 casos de regresión superados en Xcelium 25.03-s001. |
+| 1 | Interface, types, configuration validation, topology, HDL/TLM connections, and rejection of missing or unsupported sampling strategies. | **IMPLEMENTED · VALIDATED**. 22/22 cases passed in Xcelium 25.03-s001. |
+| 2 | Driver, sequences, stimulus timing, error injection, and independent driver fixture. | **IMPLEMENTED · VALIDATED**. 45/45 cases passed, plus 22/22 milestone 1 regression cases in Xcelium 25.03-s001. |
+| 3 | Monitor, internal sampling method, checking, coverage, and independent monitor fixture. | **IMPLEMENTED · VALIDATED**. 31/31 new cases and 67/67 regression cases passed in Xcelium 25.03-s001. |
+| 4 | Format regression, loopback, isolation, TX/RX example, and full integration documentation. | **CLOSED · IMPLEMENTED · VALIDATED**. 24/24 new cases and 98/98 regression cases passed in Xcelium 25.03-s001. |
 
-El hito 2 implementa la validación del dato original, los planes de estímulo y la emisión serie. El hito 3 implementa la recepción y los controles operativos de checking y coverage.
+Milestone 2 implements original-data validation, stimulus plans, and serial transmission. Milestone 3 implements reception and operational checking and coverage controls.
 
-Consultar el [Architecture Manual](architecture_manual.md) para jerarquía, flujos y decisiones internas, el [User Manual](user_manual.md) para uso y limitaciones, y el [Integration Manual](integration_manual.md) para la ejecución reproducible. El inicio de cada hito posterior requiere autorización expresa.
+See the [Architecture Manual](architecture_manual.md) for hierarchy, flows, and internal decisions, the [User Manual](user_manual.md) for usage and limitations, and the [Integration Manual](integration_manual.md) for reproducible execution. Each subsequent milestone requires explicit authorization.
 
-El [registro de validación del hito 1](hito_1_validation.md) recoge los casos, los diagnósticos esperados y el estado de cada caso.
+The [milestone 1 validation record](hito_1_validation.md) lists cases, expected diagnostics, and case status.
 
-El [registro de validación del hito 2](hito_2_validation.md) recoge los lotes de driver y los estados de ejecución.
+The [milestone 2 validation record](hito_2_validation.md) lists driver batches and execution status.
 
-El [registro de validación del hito 3](hito_3_validation.md) recoge los lotes de monitor, los diagnósticos esperados y los estados de ejecución.
+The [milestone 3 validation record](hito_3_validation.md) lists monitor batches, expected diagnostics, and execution status.
 
-El [registro del hito 4](hito_4_validation.md) reúne los casos de integración y el estado de cada lote de regresión.
+The [milestone 4 validation record](hito_4_validation.md) lists the integration cases and regression batch status.

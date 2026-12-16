@@ -1,14 +1,14 @@
 # Integration Manual — UART VIP V1
 
-## Dependencias y alcance
+## Dependencies and scope
 
-Los hitos 1 a 3 requieren SystemVerilog, UVM 1.2 y Xcelium. Los fixtures son autocontenidos y no requieren un DUT. El hito 1 valida configuración, topología y conexiones. El hito 2 verifica la emisión sobre el pin. El hito 3 verifica la recepción con una fuente HDL independiente.
+Milestones 1–3 require SystemVerilog, UVM 1.2, and Xcelium. Their self-contained fixtures require no DUT. Milestone 1 verifies configuration, topology, and connections. Milestone 2 checks transmission at the pin. Milestone 3 checks reception with an independent HDL source.
 
-## Compilar la biblioteca reorganizada
+## Compile the reorganized library
 
-Seleccionar SystemVerilog y UVM 1.2. Compilar `src/uart_if.sv` antes de `src/uart_pkg.sv`. En una compilación desde la raíz, añadir `+incdir+src`. `uart_pkg.sv` importa `uvm_pkg`, incluye las macros de UVM y resuelve sus headers por nombre dentro del package. Añadir los headers al directorio de inclusión y compilar solamente los puntos de entrada `.sv`.
+Select SystemVerilog and UVM 1.2. Compile `src/uart_if.sv` before `src/uart_pkg.sv`. When compiling from the repository root, add `+incdir+src`. `uart_pkg.sv` imports `uvm_pkg`, includes the UVM macros, and resolves its headers by name within the package. Put the headers on the include path and compile only the `.sv` entry points.
 
-El orden de inclusiones internas es el siguiente. Los tests y ejemplos importan `uart_pkg::*`.
+Use the internal include order below. Tests and examples import `uart_pkg::*`.
 
 1. `uart_types.svh`
 2. `uart_agent_cfg.svh`
@@ -21,12 +21,12 @@ El orden de inclusiones internas es el siguiente. Los tests y ejemplos importan 
 9. `uart_driver.svh`
 10. `uart_agent.svh`
 
-En EDA Playground, añadir los diez archivos `.svh` como pestañas de **Testbench** con esos nombres exactos y sin prefijo de carpeta. Añadir también `uart_if.sv`, `uart_pkg.sv` y las fuentes de la ejecución elegida. La pestaña principal incluye las fuentes `.sv` en el orden de cada sección. `uart_pkg.sv` incluye a su vez los headers. Dejar **Design** vacío. [Carga de archivos en EDA Playground](https://eda-playground.readthedocs.io/en/latest/settings.html#adding-files).
+In EDA Playground, add the ten `.svh` files as **Testbench** tabs with those exact basenames. Also add `uart_if.sv`, `uart_pkg.sv`, and the sources for the selected run. The main tab includes the `.sv` sources in the order shown in each section. `uart_pkg.sv` includes the headers. Leave **Design** empty. [Adding files in EDA Playground](https://eda-playground.readthedocs.io/en/latest/settings.html#adding-files).
 
-## Conexión en un entorno UVM
+## Connect to a UVM environment
 
-1. Instanciar un `uart_if` por conexión requerida y enlazar su puerto `serial` con la línea HDL de cuatro estados. El montaje debe asignar un conductor físico por línea. Para un DUT con TX y RX, el PASSIVE observa TX y el ACTIVE queda conectado a RX.
-2. Transferir el handle de la interface al entorno. Construir un `uart_agent_cfg` y establecer todos los campos antes de construir el agent. Publicarlo bajo `cfg` con la ruta exacta de destino. Este fragmento va en el `build_phase` del padre, con `vif` ya obtenido del top.
+1. Instantiate one `uart_if` per connection and bind its `serial` port to the four-state HDL line. Assign one driver per line. For a TX/RX DUT, PASSIVE observes TX and ACTIVE connects to RX.
+2. Pass the interface handle to the environment. Construct and populate a `uart_agent_cfg` before constructing the agent. Publish it under `cfg` at the exact instance path. The following fragment belongs in the parent's `build_phase` after obtaining `vif` from the top.
 
    ```systemverilog
    uart_agent_cfg cfg;
@@ -44,23 +44,23 @@ En EDA Playground, añadir los diez archivos `.svh` como pestañas de **Testbenc
    uart_rx = uart_agent::type_id::create("uart_rx", this);
    ```
 
-3. En `connect_phase`, conectar `uart_rx.analysis_port` al subscriber del entorno si aplica. En un ACTIVE, `get_sequencer()` queda disponible después de build. La prueba de referencia prepara y usa estas conexiones sin emitir tramas.
+3. In `connect_phase`, connect `uart_rx.analysis_port` to an environment subscriber when applicable. On an ACTIVE agent, `get_sequencer()` is available after build. The reference topology test exercises these connections without sending frames.
 
-La interface y sus *modports* están en `src/uart_if.sv`. El package `uart_pkg` declara `uart_agent_cfg`, `uart_agent`, `uart_tx_item`, `uart_observation`, sus enums y el tipo `uart_sequencer`. El top y el package de tests dan un ejemplo completo del binding, las rutas y el subscriber.
+The interface and its modports are in `src/uart_if.sv`. `uart_pkg` declares `uart_agent_cfg`, `uart_agent`, `uart_tx_item`, `uart_observation`, their enums, and `uart_sequencer`. The top and test package provide a complete example of binding, paths, and subscription.
 
-## Ejecutar el hito 1 en EDA Playground
+## Run milestone 1 on EDA Playground
 
-1. Elegir **Verilog/SystemVerilog**, biblioteca **UVM 1.2** y simulador **Cadence Xcelium**. Registrar la versión mostrada. La selección de la biblioteca corresponde a EDA Playground. [Opciones de EDA Playground](https://eda-playground.readthedocs.io/en/latest/settings.html).
-2. Añadir los diez headers y estos cuatro archivos del repositorio en pestañas de **Testbench**, usando los nombres de archivo sin carpetas. Dejar **Design** vacío.
+1. Select **Verilog/SystemVerilog**, **UVM 1.2**, and **Cadence Xcelium**. Record the displayed version. EDA Playground selects the library. [EDA Playground settings](https://eda-playground.readthedocs.io/en/latest/settings.html).
+2. Add the ten headers and the four files below as **Testbench** tabs using their basenames. Leave **Design** empty.
 
-   | Archivo en el repositorio | Pestaña en EDA Playground |
+   | Repository file | EDA Playground tab |
    |---|---|
    | `src/uart_if.sv` | `uart_if.sv` |
    | `src/uart_pkg.sv` | `uart_pkg.sv` |
    | `tests/uart_h1_tests_pkg.sv` | `uart_h1_tests_pkg.sv` |
    | `fixtures/uart_h1_top.sv` | `uart_h1_top.sv` |
 
-3. En la pestaña principal **Testbench**, incluir cada archivo una sola vez, en este orden.
+3. In the main **Testbench** tab, include each file once in this order.
 
    ```systemverilog
    `include "uart_if.sv"
@@ -69,15 +69,15 @@ La interface y sus *modports* están en `src/uart_if.sv`. El package `uart_pkg` 
    `include "uart_h1_top.sv"
    ```
 
-4. Usar `-top uart_h1_top` en **Compile Options**. En **Run Options** usar `+UVM_TESTNAME=uart_h1_test +UART_H1_CASE=valid`. El test es dirigido y no requiere fijar semilla. Cada ejecución debe indicar su escenario.
-5. Para ejecutar los 21 casos negativos en una sola simulación, usar `+UVM_TESTNAME=uart_h1_test +UART_H1_CASE=negative`. El resultado esperado incluye 21 marcadores `UART_H1_PASS`, uno por caso con `matches=1`, un `UART_H1_BATCH_PASS` con `passed=21 expected=21`, cero `UVM_ERROR` y cero `UVM_FATAL`.
-6. Para reproducir un caso por separado, poner su nombre en `UART_H1_CASE`. Comprobar el nombre exacto en `UART_H1_PASS`. La matriz de casos, los criterios de aceptación y el estado de cada caso están en el [registro de validación del hito 1](hito_1_validation.md).
+4. Set **Compile Options** to `-top uart_h1_top` and **Run Options** to `+UVM_TESTNAME=uart_h1_test +UART_H1_CASE=valid`. The test is directed and needs no seed. Each run must name its scenario.
+5. For all 21 negative cases in one simulation, use `+UVM_TESTNAME=uart_h1_test +UART_H1_CASE=negative`. Expect 21 `UART_H1_PASS` markers, each with `matches=1`, one `UART_H1_BATCH_PASS` with `passed=21 expected=21`, and zero `UVM_ERROR` and `UVM_FATAL`.
+6. To reproduce a single case, set `UART_H1_CASE` to its name and check the exact name in `UART_H1_PASS`. See the [milestone 1 validation record](hito_1_validation.md) for the matrix, criteria, and status.
 
-Si aparece `UART_CFG_REQUIRED`, comprobar la clave, la ruta y la elección explícita del campo indicado. En `cfg.sampling_strategy`, asignar `CENTER_SAMPLE`. Si el baud resulta no soportado, comprobar que el formato y el valor permiten distinguir bordes y centros a la precisión de 1 ps. Si se rechaza `get_sequencer()`, comprobar que el agent sea ACTIVE y que su build haya finalizado correctamente.
+For `UART_CFG_REQUIRED`, check the key, path, and explicit value of the named field. Assign `CENTER_SAMPLE` to `cfg.sampling_strategy`. For an unsupported baud rate, check whether the format and rate allow distinct edges and centers at 1 ps precision. If `get_sequencer()` is rejected, confirm the agent is ACTIVE and its build succeeded.
 
-## Emitir un plan desde el test
+## Transmit a plan from the test
 
-En un test que ya construyó `uart_rx` como ACTIVE, usar `uart_tx_sequence` durante `run_phase`. Este ejemplo envía dos tramas de 8 bits con gap cero.
+In a test that builds `uart_rx` as ACTIVE, run `uart_tx_sequence` during `run_phase`. This example sends two 8-bit frames with a zero gap.
 
 ```systemverilog
 uart_tx_sequence tx;
@@ -91,13 +91,13 @@ tx.start(uart_rx.get_sequencer());
 phase.drop_objection(this);
 ```
 
-`start()` regresa al terminar el último item, incluida su recuperación si aplica. La sequence y el driver pueden informar un fatal si el plan o el item incumplen el contrato. Usar una única fuente de conducción por línea. Si se utiliza una sequence propia, asignar `data` e `injection` de cada `uart_tx_item` y gestionar el gap desde el retorno de su `finish_item()`.
+`start()` returns when the last item and any recovery period finish. The sequence or driver can issue a fatal diagnostic for a contract violation. Use one driver per line. A custom sequence must set each `uart_tx_item`'s `data` and `injection` fields and manage the gap from the return of `finish_item()`.
 
-## Ejecutar el hito 2 y repetir el hito 1
+## Run milestone 2 and repeat milestone 1
 
-Usar **Verilog/SystemVerilog**, **UVM 1.2** y **Cadence Xcelium**. Dejar **Design** vacío. Para correr ambos hitos desde una configuración de EDA Playground, añadir los diez headers y las pestañas de fuentes indicadas.
+Select **Verilog/SystemVerilog**, **UVM 1.2**, and **Cadence Xcelium**. Leave **Design** empty. To run both milestones in one EDA Playground setup, add the ten headers and the source tabs below.
 
-| Orden | Archivo del repositorio |
+| Order | Repository file |
 |---|---|
 | 1 | `src/uart_if.sv` |
 | 2 | `src/uart_pkg.sv` |
@@ -107,26 +107,26 @@ Usar **Verilog/SystemVerilog**, **UVM 1.2** y **Cadence Xcelium**. Dejar **Desig
 | 6 | `fixtures/uart_h1_top.sv` |
 | 7 | `fixtures/uart_h2_top.sv` |
 
-En la pestaña principal **Testbench**, incluir una vez cada archivo en el orden de la tabla, con su nombre sin carpeta. Para validar la nueva estructura, conservar los headers en pestañas separadas. Elegir un solo top por ejecución.
+In the main **Testbench** tab, include each file once by basename in table order. Keep the headers in separate tabs when validating the reorganized structure. Select one top per run.
 
-| Lote | Compile Options | Run Options | Resultado esperado |
+| Batch | Compile Options | Run Options | Expected result |
 |---|---|---|---|
-| Driver y formatos | `-top uart_h2_top -svseed 12345` | `+UVM_TESTNAME=uart_h2_test +UART_H2_CASE=positive` | 26 casos y `UART_H2_BATCH_PASS` con `batch=positive passed=26 expected=26`. |
-| Rechazo de planes e items | `-top uart_h2_top -svseed 12345` | `+UVM_TESTNAME=uart_h2_test +UART_H2_CASE=negative` | 19 casos, cada uno con `matches=1`, y `UART_H2_BATCH_PASS` con `batch=negative passed=19 expected=19`. |
-| Regresión de topología | `-top uart_h1_top` | `+UVM_TESTNAME=uart_h1_test +UART_H1_CASE=valid` | `UART_H1_PASS` para `valid`. |
-| Regresión de configuración | `-top uart_h1_top` | `+UVM_TESTNAME=uart_h1_test +UART_H1_CASE=negative` | 21 resultados individuales y `UART_H1_BATCH_PASS` con `passed=21 expected=21`. |
+| Driver and formats | `-top uart_h2_top -svseed 12345` | `+UVM_TESTNAME=uart_h2_test +UART_H2_CASE=positive` | 26 cases and `UART_H2_BATCH_PASS` with `batch=positive passed=26 expected=26`. |
+| Rejected plans and items | `-top uart_h2_top -svseed 12345` | `+UVM_TESTNAME=uart_h2_test +UART_H2_CASE=negative` | 19 cases with `matches=1` each, and `UART_H2_BATCH_PASS` with `batch=negative passed=19 expected=19`. |
+| Topology regression | `-top uart_h1_top` | `+UVM_TESTNAME=uart_h1_test +UART_H1_CASE=valid` | `UART_H1_PASS` for `valid`. |
+| Configuration regression | `-top uart_h1_top` | `+UVM_TESTNAME=uart_h1_test +UART_H1_CASE=negative` | 21 individual results and `UART_H1_BATCH_PASS` with `passed=21 expected=21`. |
 
-Se espera un resumen con cero UVM_ERROR y cero UVM_FATAL en los cuatro lanzamientos. El lote negativo también registra los fatales esperados que capturó el test. La prueba RANDOM fija la semilla 12345 del proceso antes de cada una de sus dos secuencias para comparar las trazas en una sola simulación. Consultar el [registro del hito 2](hito_2_validation.md) para el diagnóstico y la configuración de cada caso.
+Expect zero UVM_ERROR and UVM_FATAL in the summaries of all four runs. The negative batch also reports the expected fatals caught by the test. The RANDOM case sets process seed 12345 before each of two sequences to compare traces within one simulation. See the [milestone 2 record](hito_2_validation.md) for case configurations and diagnostics.
 
-Los cuatro lanzamientos están confirmados en Xcelium 25.03-s001 con UVM CDNS-1.2. Pasaron 45 casos del hito 2 y 22 de la regresión del hito 1.
+All four runs were confirmed in Xcelium 25.03-s001 with UVM CDNS-1.2. All 45 milestone 2 cases and 22 milestone 1 regression cases passed.
 
-## Conectar el monitor
+## Connect the monitor
 
-Para observar una línea conducida externamente, instanciar `uart_if` sobre el pin y crear el agent con `cfg.mode = UART_PASSIVE`. Asignar explícitamente el formato, `CENTER_SAMPLE`, checking y coverage. El modo ACTIVE también publica observaciones de su línea. Conectar `agent.analysis_port` a un subscriber UVM que reciba `uart_observation` en `connect_phase`. Cada publicación corresponde a una trama con START confirmado. El formato del DUT y el del VIP deben coincidir.
+To observe an externally driven line, bind `uart_if` to the pin and set `cfg.mode = UART_PASSIVE`. Set the format, `CENTER_SAMPLE`, checking, and coverage explicitly. ACTIVE also publishes observations from its line. In `connect_phase`, connect `agent.analysis_port` to a UVM subscriber of `uart_observation`. Each publication represents a frame with confirmed START. Match the DUT and VIP formats.
 
-## Ejecutar el hito 3 en EDA Playground
+## Run milestone 3 on EDA Playground
 
-Elegir **Verilog/SystemVerilog**, **UVM 1.2** y **Cadence Xcelium**. Mantener **Design** vacío. Para el monitor únicamente, cargar los diez headers y estas fuentes en **Testbench**, en el orden indicado.
+Select **Verilog/SystemVerilog**, **UVM 1.2**, and **Cadence Xcelium**. Leave **Design** empty. For the monitor alone, load the ten headers and the following **Testbench** sources in order.
 
 1. `src/uart_if.sv`
 2. `src/uart_pkg.sv`
@@ -134,31 +134,31 @@ Elegir **Verilog/SystemVerilog**, **UVM 1.2** y **Cadence Xcelium**. Mantener **
 4. `tests/uart_h3_tests_pkg.sv`
 5. `fixtures/uart_h3_top.sv`
 
-| Lote | Compile Options | Run Options | Resultado esperado |
+| Batch | Compile Options | Run Options | Expected result |
 |---|---|---|---|
-| Formatos | `-top uart_h3_top -coverage u` | `+UVM_TESTNAME=uart_h3_test +UART_H3_CASE=formats` | `UART_H3_BATCH_PASS` con `batch=formats passed=18 expected=18`. |
-| Casos límite y controles | `-top uart_h3_top -coverage u` | `+UVM_TESTNAME=uart_h3_test +UART_H3_CASE=edges` | `UART_H3_BATCH_PASS` con `batch=edges passed=13 expected=13`. |
+| Formats | `-top uart_h3_top -coverage u` | `+UVM_TESTNAME=uart_h3_test +UART_H3_CASE=formats` | `UART_H3_BATCH_PASS` with `batch=formats passed=18 expected=18`. |
+| Edge cases and controls | `-top uart_h3_top -coverage u` | `+UVM_TESTNAME=uart_h3_test +UART_H3_CASE=edges` | `UART_H3_BATCH_PASS` with `batch=edges passed=13 expected=13`. |
 
-`-coverage u` habilita los covergroups de usuario en Xcelium. Los lotes son dirigidos y no requieren semilla. Cada ejecución debe terminar con cero warnings sin capturar, cero errores y cero fatales. Consultar el [registro del hito 3](hito_3_validation.md) para los nombres y los diagnósticos por escenario.
+`-coverage u` enables user covergroups in Xcelium. The directed batches require no seed. Expect zero uncaught warnings, errors, and fatals. See the [milestone 3 record](hito_3_validation.md) for scenario names and diagnostics.
 
-Con la versión del hito 3 pasaron los dos lotes del monitor y los cuatro lanzamientos de regresión de los hitos 1 y 2. Xcelium 25.03-s001 registró 31 casos propios y 67 de regresión superados.
+With the milestone 3 version, both monitor batches and all four milestone 1 and 2 regression runs passed. Xcelium 25.03-s001 reported 31 new passes and 67 regression passes.
 
-Para repetir los hitos 1 y 2 desde un archivo combinado con los tres tops, conservar el orden relativo de las fuentes de cada hito y cargar `uart_if.sv` y `uart_pkg.sv` una sola vez. Cambiar al top y test de la tabla del hito 2 y ejecutar sus cuatro lanzamientos. Seleccionar un único top por lanzamiento.
+To repeat milestones 1 and 2 in a combined setup with three tops, preserve each milestone's relative source order and load `uart_if.sv` and `uart_pkg.sv` once. Run the four combinations in the milestone 2 table, selecting a single top per run.
 
-## Integrar un DUT UART TX/RX
+## Integrate a UART TX/RX DUT
 
-El ejemplo completo se encuentra en [uart_h4_dut_example.sv](../examples/uart_h4_dut_example.sv) y [uart_echo_dut.sv](../examples/uart_echo_dut.sv). El segundo archivo es RTL independiente. Para adaptar el montaje a otro DUT, sustituir su instancia y conservar el contrato de pines serie y las conexiones del entorno.
+See the complete [UVM example](../examples/uart_h4_dut_example.sv) and [standalone echo DUT RTL](../examples/uart_echo_dut.sv). To adapt the setup, replace the DUT instance and preserve the serial pin contract and environment connections.
 
-1. Conectar una `uart_if` al pin RX del DUT y otra al pin TX. El ACTIVE conduce RX y el DUT conduce TX. La línea RX del ejemplo tiene un pull-up débil mediante `tri1`, para que el DUT vea idle alto antes de que el ACTIVE tome el pin.
-2. Desde el módulo top, pasar las interfaces virtuales al test con `uvm_config_db #(virtual uart_if)`. Crear un `uart_agent_cfg` diferente por extremo y asignar `mode`, `vif`, `data_bits`, `baud_rate`, `parity`, `stop_bits`, `sampling_strategy`, `checking` y `coverage`. Usar `UART_ACTIVE` en la conexión a RX y `UART_PASSIVE` en la conexión a TX.
-3. Configurar el reloj, reset y formato propios del DUT. El ejemplo usa 100 MHz y 16 ciclos por bit, con formato 8N1 y baud 6 250 000. Libera reset a 100 ns y empieza a enviar tras 200 ns de espera en `run_phase`. El echo es síncrono y admite una respuesta en vuelo. Su gap de 2 us deja tiempo para completar cada respuesta. Para otro DUT, adaptar el ritmo, el reset y las expectativas al hardware.
-4. Conectar cada `agent.analysis_port` a un subscriber en `connect_phase`. Tras reset, iniciar `uart_tx_sequence` con `to_dut.get_sequencer()`. En este ejemplo, `UART_LIST` envía `96`, `00`, `FF` y `58` hex. Comprobar el orden, la cantidad y los estados de ambos streams. La espera de 4 us tras la última entrada permite recibir el último eco y detectar observaciones adicionales.
+1. Connect one `uart_if` to DUT RX and another to TX. ACTIVE drives RX and the DUT drives TX. The example RX line uses a weak `tri1` pull-up so the DUT sees high idle before ACTIVE takes control.
+2. Pass the virtual interfaces from the top module using `uvm_config_db #(virtual uart_if)`. Create a separate `uart_agent_cfg` for each endpoint. Set `mode`, `vif`, `data_bits`, `baud_rate`, `parity`, `stop_bits`, `sampling_strategy`, `checking`, and `coverage`. Use `UART_ACTIVE` on RX and `UART_PASSIVE` on TX.
+3. Configure the DUT clock, reset, and format. The example uses 100 MHz and 16 cycles per bit for 8N1 at 6,250,000 baud. It releases reset at 100 ns and waits 200 ns in `run_phase` before sending. The synchronous echo supports one response in flight. Its 2 µs gap gives each response time to finish. Adapt the pacing, reset, and expectations to the target DUT.
+4. Connect each `agent.analysis_port` to a subscriber in `connect_phase`. After reset, start `uart_tx_sequence` on `to_dut.get_sequencer()`. The `UART_LIST` example sends hex bytes `96`, `00`, `FF`, and `58`. Check the order, count, and status in both streams. The 4 µs wait after the last input allows the final echo to arrive and detects additional observations.
 
-El entorno de ejemplo usa la configuración, el sequencer, la sequence, las observaciones y los analysis ports públicos. Lo que cambia al sustituir el DUT es el montaje y la lógica de verificación asociada al DUT.
+The example environment uses public configuration, sequencer, sequence, observation types, and analysis ports. Replacing the DUT affects the setup and DUT-specific verification logic.
 
-## Ejecutar los hitos 1 a 4 en EDA Playground
+## Run milestones 1–4 on EDA Playground
 
-Seleccionar **Verilog/SystemVerilog**, **UVM 1.2** y **Cadence Xcelium**. Dejar **Design** vacío y usar un único top por lanzamiento. Para validar el refactoring con todos los lotes, añadir los diez headers y las fuentes siguientes como pestañas de **Testbench**. En la pestaña principal, incluir cada fuente por su nombre sin carpeta una sola vez y en el orden indicado.
+Select **Verilog/SystemVerilog**, **UVM 1.2**, and **Cadence Xcelium**. Leave **Design** empty and choose one top per run. For full refactoring validation, add the ten headers and the sources below as **Testbench** tabs. Include each source once by basename from the main tab in the order shown.
 
 1. `src/uart_if.sv`, `src/uart_pkg.sv`.
 2. `fixtures/uart_h2_probe.sv`, `fixtures/uart_h3_source.sv`.
@@ -166,19 +166,19 @@ Seleccionar **Verilog/SystemVerilog**, **UVM 1.2** y **Cadence Xcelium**. Dejar 
 4. `fixtures/uart_h1_top.sv`, `fixtures/uart_h2_top.sv`, `fixtures/uart_h3_top.sv`, `fixtures/uart_h4_top.sv`.
 5. `examples/uart_echo_dut.sv`, `examples/uart_h4_dut_example.sv`.
 
-| Lote | Compile Options | Run Options | Marcador esperado |
+| Batch | Compile Options | Run Options | Expected marker |
 |---|---|---|---|
-| H1 topología | `-top uart_h1_top` | `+UVM_TESTNAME=uart_h1_test +UART_H1_CASE=valid` | `UART_H1_PASS`, 1 caso |
-| H1 rechazos | `-top uart_h1_top` | `+UVM_TESTNAME=uart_h1_test +UART_H1_CASE=negative` | `UART_H1_BATCH_PASS`, 21/21 |
-| H2 positivos | `-top uart_h2_top -svseed 12345` | `+UVM_TESTNAME=uart_h2_test +UART_H2_CASE=positive` | `UART_H2_BATCH_PASS`, 26/26 |
-| H2 negativos | `-top uart_h2_top -svseed 12345` | `+UVM_TESTNAME=uart_h2_test +UART_H2_CASE=negative` | `UART_H2_BATCH_PASS`, 19/19 |
-| H3 formatos | `-top uart_h3_top -coverage u` | `+UVM_TESTNAME=uart_h3_test +UART_H3_CASE=formats` | `UART_H3_BATCH_PASS`, 18/18 |
-| H3 casos límite | `-top uart_h3_top -coverage u` | `+UVM_TESTNAME=uart_h3_test +UART_H3_CASE=edges` | `UART_H3_BATCH_PASS`, 13/13 |
-| H4 loopback e independencia | `-top uart_h4_top -coverage u -svseed 12345` | `+UVM_TESTNAME=uart_h4_test` | `UART_H4_BATCH_PASS`, 23/23 |
-| H4 ejemplo TX/RX | `-top uart_h4_dut_top -coverage u` | `+UVM_TESTNAME=uart_example_test` | `UART_H4_DUT_PASS`, 4 entradas y 4 ecos |
+| H1 topology | `-top uart_h1_top` | `+UVM_TESTNAME=uart_h1_test +UART_H1_CASE=valid` | `UART_H1_PASS`, 1 case |
+| H1 rejections | `-top uart_h1_top` | `+UVM_TESTNAME=uart_h1_test +UART_H1_CASE=negative` | `UART_H1_BATCH_PASS`, 21/21 |
+| H2 positive | `-top uart_h2_top -svseed 12345` | `+UVM_TESTNAME=uart_h2_test +UART_H2_CASE=positive` | `UART_H2_BATCH_PASS`, 26/26 |
+| H2 negative | `-top uart_h2_top -svseed 12345` | `+UVM_TESTNAME=uart_h2_test +UART_H2_CASE=negative` | `UART_H2_BATCH_PASS`, 19/19 |
+| H3 formats | `-top uart_h3_top -coverage u` | `+UVM_TESTNAME=uart_h3_test +UART_H3_CASE=formats` | `UART_H3_BATCH_PASS`, 18/18 |
+| H3 edge cases | `-top uart_h3_top -coverage u` | `+UVM_TESTNAME=uart_h3_test +UART_H3_CASE=edges` | `UART_H3_BATCH_PASS`, 13/13 |
+| H4 loopback and isolation | `-top uart_h4_top -coverage u -svseed 12345` | `+UVM_TESTNAME=uart_h4_test` | `UART_H4_BATCH_PASS`, 23/23 |
+| H4 TX/RX example | `-top uart_h4_dut_top -coverage u` | `+UVM_TESTNAME=uart_example_test` | `UART_H4_DUT_PASS`, four inputs and four echoes |
 
-Cada lote debe mostrar su marcador y terminar con cero warnings sin capturar, cero errores y cero fatales. La validación independiente y el loopback son complementarios. Los resultados de la repetición de los 98 casos y de los 24 nuevos se registran en [hito_4_validation.md](hito_4_validation.md).
+Each batch must show its marker and finish with zero uncaught warnings, errors, and fatals. Independent validation and loopback complement one another. The [milestone 4 record](hito_4_validation.md) lists the 98 regression cases and 24 new cases.
 
-Los ocho lanzamientos pasaron con la versión del hito 4 en EDA Playground con Xcelium 25.03-s001 y UVM CDNS-1.2.
+All eight runs passed with the milestone 4 version in EDA Playground using Xcelium 25.03-s001 and UVM CDNS-1.2.
 
-Conservar los mismos top, tests, opciones y marcadores al usar la versión reorganizada. Los mismos ocho lanzamientos pasaron con 122/122 casos tras separar los headers. Consultar [refactoring_validation.md](refactoring_validation.md).
+Keep the same tops, tests, options, and markers for the reorganized version. All eight runs passed 122/122 after splitting the headers. See [refactoring validation](refactoring_validation.md).

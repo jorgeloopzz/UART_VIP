@@ -1,76 +1,76 @@
 # Architecture Manual — UART VIP V1
 
-## Hito 1
+## Milestone 1
 
-**IMPLEMENTED · VALIDATED**. El caso `valid` y los 21 casos negativos están superados en Xcelium 25.03-s001.
+**IMPLEMENTED · VALIDATED**. The `valid` case and 21 negative cases passed in Xcelium 25.03-s001.
 
 ```text
 uart_agent (uvm_agent)
-├── uart_agent_cfg               copia validada de la configuración
-├── uart_monitor (uvm_monitor)   ACTIVE y PASSIVE
-│   └── analysis_port <uart_observation> → puerto del agent → subscribers
-├── uart_driver <uart_tx_item>   solo ACTIVE
-└── uart_sequencer <uart_tx_item> solo ACTIVE → puerto de items del driver
+├── uart_agent_cfg               validated configuration copy
+├── uart_monitor (uvm_monitor)   ACTIVE and PASSIVE
+│   └── analysis_port <uart_observation> → agent port → subscribers
+├── uart_driver <uart_tx_item>   ACTIVE only
+└── uart_sequencer <uart_tx_item> ACTIVE only → driver item port
 ```
 
-`uart_tx_item` y `uart_observation` extienden `uvm_sequence_item`. Las clases comparten el mismo tipo TLM para todos los anchos UART. El driver y el sequencer usan `uart_tx_item`. El monitor y los subscribers usan `uart_observation`. El dato de estímulo conserva 64 bits sin signo y cuatro estados. La observación reserva 9 bits de cuatro estados, el ancho efectivo, timestamps y estados de protocolo.
+`uart_tx_item` and `uart_observation` extend `uvm_sequence_item`. The classes use common TLM types across all UART widths. The driver and sequencer use `uart_tx_item`. The monitor and subscribers use `uart_observation`. Stimulus retains the 64-bit unsigned four-state value. An observation stores nine four-state data bits, the effective width, timestamps, and protocol status.
 
-## Configuración y línea HDL
+## Configuration and HDL line
 
-El entorno instala un `uart_agent_cfg` bajo la clave `cfg` en la ruta concreta del agent. El agent toma una copia en `build_phase`, valida todos los campos antes de crear hijos y conecta los puertos en `connect_phase`. La copia mantiene el binding a la misma interface HDL y aísla los valores frente a modificaciones del objeto original. El modo validado gobierna la topología y el resultado de `get_is_active()`.
+The environment sets `uart_agent_cfg` at the agent path under the `cfg` key. The agent copies it in `build_phase`, validates all fields before creating children, and connects ports in `connect_phase`. The copy retains the same HDL binding and isolates values from later changes to the original object. The validated mode determines the topology and the value returned by `get_is_active()`.
 
-Los enums tienen sentinels sin valor operativo. Para los campos numéricos, el patrón íntegramente X identifica ausencia y otros valores desconocidos se rechazan. Una virtual interface nula identifica falta de conexión. El modo propio del VIP se valida aunque el entorno haya establecido el `is_active` heredado de UVM.
+Enum sentinels indicate unset values. For numeric fields, all X bits indicate an omission and other unknown patterns are rejected. A null virtual interface indicates a missing connection. The VIP validates its own mode even if the environment sets the inherited UVM `is_active`.
 
-`uart_if` conecta una línea de cuatro estados. El *modport* del monitor es de solo lectura y el del driver accede a las señales de conducción. La salida de la interface parte liberada, en alta impedancia. El montaje HDL asigna un conductor físico por línea. Tras validar el primer item, el driver pasa a idle alto durante un bit y después conduce la primera trama. Mantiene idle alto entre emisiones.
+`uart_if` connects a four-state line. The monitor modport provides read-only access and the driver modport exposes the drive signals. The interface starts released in high impedance. The HDL setup assigns a single driver per line. After validating the first item, the driver holds idle high for one bit, sends the first frame, and keeps idle high between transmissions.
 
-## Representación temporal y estrategia de muestreo
+## Timing representation and sampling strategy
 
-La validación de configuración usa 1 ps por tick y calcula, mediante aritmética entera, cada borde y cada centro respecto al origen de una trama del formato elegido. Redondea al tick más próximo con empate hacia el instante posterior. Acepta el baud solo si cada centro queda estrictamente entre los dos bordes de su celda. El driver obtiene cada duración restando dos bordes redondeados respecto al origen común. De este modo, el redondeo de un bit no se acumula en el siguiente.
+Configuration validation uses 1 ps ticks and integer arithmetic to compute each edge and center relative to the frame origin. It rounds to the nearest tick, with ties rounded toward the later instant. It accepts a baud rate only if every center falls strictly between both edges of its cell. The driver obtains each duration by subtracting two rounded edges relative to the same origin, avoiding cumulative rounding from cell to cell.
 
-`cfg.sampling_strategy` solo acepta la selección explícita de `CENTER_SAMPLE`. `UNSET` identifica una selección ausente y se rechaza antes de crear hijos. El método interno `sample_cell` toma una lectura de cuatro estados en el centro absoluto de cada celda. El decodificador consume la muestra para reconstruir la trama y clasificar su estado.
+`cfg.sampling_strategy` requires explicit `CENTER_SAMPLE`. The agent rejects `UNSET` before creating children. The internal `sample_cell` method takes one four-state sample at each absolute cell center. The decoder uses it to rebuild the frame and classify its status.
 
-El checker independiente del driver verifica la duración completa de STOP. El monitor comprueba el centro de cada STOP.
+The independent driver checker verifies the full STOP duration. The monitor checks the center of each STOP.
 
-## Hito 2
+## Milestone 2
 
-**IMPLEMENTED · VALIDATED**. Los 26 casos positivos y los 19 negativos pasaron en Xcelium 25.03-s001. La regresión del hito 1 volvió a superar sus 22 casos con el driver implementado.
+**IMPLEMENTED · VALIDATED**. All 26 positive and 19 negative cases passed in Xcelium 25.03-s001. All 22 milestone 1 regression cases passed with the driver implemented.
 
-`uart_tx_sequence` valida el plan completo con el formato que entrega el sequencer del agent. El sequencer lee el snapshot del agent durante build. La sequence prepara y envía un item a la vez. Mantiene su turno durante el burst para que el gap medido desde el retorno de `finish_item` se conserve. Una sequence propia puede enviar `uart_tx_item` usando el mismo sequencer y controla su propia separación.
+`uart_tx_sequence` validates the complete plan using the format from the agent's sequencer. The sequencer reads the agent snapshot during build. The sequence prepares and sends one item at a time and retains its turn for the burst so the gap starts at the return from `finish_item`. A custom sequence can send `uart_tx_item` through the same sequencer and control its own spacing.
 
-El driver vuelve a validar cada item antes de conducir. Comprueba X/Z y el valor original de 64 bits, y solo después extrae los bits significativos. La paridad se obtiene durante la serialización LSB first. Para `PARITY_ERROR` invierte el bit calculado. Para `FRAMING_ERROR` fuerza a bajo el último STOP y añade una celda alta antes de completar el item. La comprobación de ventanas temporales evita que el plan o la emisión desborden el tipo `time`.
+The driver validates each item again before driving. It checks for X/Z and validates the original 64-bit value before extracting the significant bits. It computes parity during LSB-first serialization. `PARITY_ERROR` inverts the computed parity bit. `FRAMING_ERROR` forces the last STOP low and adds a high cell before completing the item. Time-window checks prevent the plan or transmission from overflowing the `time` type.
 
-El fixture de hito 2 observa todas las transiciones del pin y las compara con una traza independiente de nivel y tiempo. Así detecta bordes adicionales, celdas que cambian de nivel antes de tiempo y un STOP demasiado corto, aun cuando el valor en el centro sea correcto. Los casos negativos capturan un diagnóstico exacto, comprueban que la línea siga liberada y verifican que no se registró ninguna transición. La [matriz del hito 2](hito_2_validation.md) describe los dos lotes.
+The milestone 2 fixture compares all pin transitions against an independent level and timing trace. It detects extra edges, early transitions, and short STOP cells even when the center reads correctly. Negative cases capture the exact expected diagnostic and check that the line remains released with no transitions. See the [milestone 2 matrix](hito_2_validation.md) for both batches.
 
-## Hito 3
+## Milestone 3
 
-**IMPLEMENTED · VALIDATED**. Los 31 casos del monitor y los 67 casos de regresión de los hitos 1 y 2 pasaron en Xcelium 25.03-s001.
+**IMPLEMENTED · VALIDATED**. The 31 monitor cases and 67 regression cases from milestones 1 and 2 passed in Xcelium 25.03-s001.
 
-El agent entrega el formato y los controles validados al monitor. El monitor reconoce una transición conocida de alto a bajo, confirma START a medio bit y recoge datos LSB first, paridad cuando aplica y todos los STOP. Marca el flanco original en `start_time` y la última muestra de STOP en `last_sample_time`. Publica una nueva `uart_observation` por START confirmado, incluidos los resultados con error. Mantiene X/Z en los datos recibidos y rellena con cero los bits fuera del ancho configurado.
+The agent passes the validated format and controls to the monitor. The monitor detects a known high-to-low transition, confirms START at half a bit, and samples data LSB first, parity where applicable, and each STOP. It records the original edge in `start_time` and the final STOP sample in `last_sample_time`. It publishes one new `uart_observation` per confirmed START, including frames with errors. It preserves X/Z in received data and zero-fills bits outside the configured width.
 
-Después de un START confirmado, solo admite el siguiente candidato desde el final nominal de la trama. Sigue los cambios de línea desde el último centro, de modo que puede aceptar el flanco justo al final de STOP y rearmarse desde un alto conocido tras un STOP inválido. Un START rechazado no genera observación. Las muestras indeterminadas de paridad o de datos producen paridad indeterminada si existe celda de paridad. Un STOP bajo, X o Z indica framing error.
+After confirming START, the monitor accepts the next candidate from the nominal end of the frame onward. It tracks line changes after the final center so it can accept an edge at the end of STOP and rearm on a known high after an invalid STOP. Rejected START candidates produce no observation. Unknown parity or data samples make parity indeterminate when the format includes parity. A low, X, or Z STOP sample indicates a framing error.
 
-`uart_coverage` es un subscriber del puerto del monitor. Se construye bajo el monitor solo si `cfg.coverage` se habilita. Registra ancho, paridad, STOP, estado de paridad, resultado y extremos del dato válido por instancia. Incluye los crosses de formato y paridad con su estado y excluye combinaciones imposibles de paridad. La topología de alto nivel del agent conserva sus componentes ACTIVE y PASSIVE.
+`uart_coverage` subscribes to the monitor port and is created under it when `cfg.coverage` is enabled. It records width, parity, STOP count, parity status, outcome, and valid data extremes per instance. It crosses the format fields and parity with its status, excluding impossible parity combinations. ACTIVE and PASSIVE retain their respective component topologies.
 
-El fixture de hito 3 alimenta al monitor desde un generador HDL independiente. Compara los objetos recibidos y comprueba los avisos exactos y los bins ejercitados. Consultar el [registro del hito 3](hito_3_validation.md).
+The milestone 3 fixture feeds the monitor from an independent HDL generator. It compares received objects and checks exact warnings and exercised bins. See the [milestone 3 record](hito_3_validation.md).
 
-## Hito 4
+## Milestone 4
 
-**IMPLEMENTED · VALIDATED**. El loopback, el ejemplo de eco y los 98 casos de regresión pasaron en Xcelium 25.03-s001.
+**IMPLEMENTED · VALIDATED**. Loopback, the echo example, and all 98 regression cases passed in Xcelium 25.03-s001.
 
-El loopback conecta un ACTIVE y un PASSIVE a la misma línea mediante interfaces separadas. Sus puertos de análisis alimentan dos subscribers de prueba. Cada monitor reconstruye sus propias observaciones. El test compara ambos streams y verifica la identidad separada de los objetos. Para LIST y FIXED también compara cada elemento contra el plan original. El lote monta varios enlaces a la vez con configuraciones distintas y exige tráfico realmente solapado.
+Loopback connects ACTIVE and PASSIVE agents to the same line through separate interfaces. Their analysis ports feed two test subscribers. Each monitor builds its own observations. The test compares both streams and checks that the observation objects are distinct. For LIST and FIXED, it also compares each item with the original plan. The batch runs several links at once with different configurations and requires overlapping traffic.
 
-Un auditor de prueba usa un override de factory para observar los collectors sin modificar la biblioteca. Comprueba el formato de cada collector, el vínculo uno a uno entre sus muestras y el puerto público correspondiente, y la ausencia de hits en el enlace silencioso. El override pertenece únicamente al lote de loopback.
+A test auditor uses a factory override to observe the collectors within the loopback batch. It checks each collector's format, one-to-one correspondence between samples and observations at the matching public port, and zero coverage hits on the idle link.
 
-El ejemplo usa dos líneas distintas. `ACTIVE → DUT.rx` transporta el estímulo y `DUT.tx → PASSIVE` transporta las respuestas. El DUT y los subscribers del ejemplo están en `examples/`. El DUT usa su propio reloj y reset, y las clases de verificación del ejemplo usan únicamente la API pública del VIP.
+The example uses separate lines for stimulus (`ACTIVE → DUT.rx`) and responses (`DUT.tx → PASSIVE`). The DUT and example subscribers are in `examples/`. The DUT has its own clock and reset. The example verification classes use the public VIP API.
 
-Los fixtures independientes de los hitos 2 y 3 se conservan. Consulte el [registro del hito 4](hito_4_validation.md) para el estado de ejecución.
+The independent fixtures from milestones 2 and 3 remain in the regression. See the [milestone 4 record](hito_4_validation.md) for execution status.
 
-## Organización de los fuentes
+## Source organization
 
-`src/uart_pkg.sv` es el punto de compilación del único package público. Incluye los diez archivos `.svh` dentro del mismo scope de `uart_pkg`. Los tipos, la configuración, las transactions y los helpers se declaran antes de sus consumidores. El subscriber de coverage se declara antes del monitor. El agent queda al final y crea los componentes según el modo configurado. `src/uart_if.sv` se compila antes del package.
+`src/uart_pkg.sv` is the compilation entry point for the public package. It includes ten `.svh` files in the same `uart_pkg` scope. Types, configuration, transactions, and helpers precede their consumers. The coverage subscriber precedes the monitor. The agent is declared last and creates components according to its configured mode. Compile `src/uart_if.sv` before the package.
 
-La [matriz del refactoring](refactoring_validation.md) registra el orden exacto y la referencia de la V1 validada. Se mantiene la misma jerarquía UVM.
+The [refactoring matrix](refactoring_validation.md) records the exact order and the validated V1 reference. The UVM hierarchy is the same in both revisions.
 
-## Verificación de la estructura
+## Topology verification
 
-El fixture proporciona dos líneas distinguibles. El test comprueba las jerarquías ACTIVE y PASSIVE, las conexiones HDL y TLM, y el efecto de modificar el objeto de configuración original tras el build. Una observación artificial prueba el reenvío del analysis port. El modo agrupado instancia un entorno por escenario con su propia ruta de configuración y captura únicamente la primera coincidencia exacta de emisor, severidad, ID y mensaje. Los rechazos de configuración comprueban cero hijos y el caso de acceso al sequencer verifica la topología PASSIVE antes de hacer la llamada. El [registro de validación del hito 1](hito_1_validation.md) contiene el detalle y el estado de cada caso.
+The fixture provides two distinct lines. The test checks ACTIVE and PASSIVE hierarchies, HDL and TLM connections, and the effect of modifying the original configuration object after build. A synthetic observation checks analysis port forwarding. Batch mode instantiates an environment per scenario with its own configuration path and catches only the first exact match for emitter, severity, ID, and message. Rejection cases verify zero agent children. The sequencer-access case verifies PASSIVE topology before making the call. See the [milestone 1 validation record](hito_1_validation.md).
